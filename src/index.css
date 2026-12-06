@@ -1,0 +1,50 @@
+/* Colores y tipografía tomados del prototipo (prototipo/leads-automotor.html) */
+:root {
+  --fondo: #f3f5f8;
+  --superficie: #ffffff;
+  --texto: #14202b;
+  --texto-suave: #586675;
+  --borde: #dbe2e9;
+  --acento: #1b5fd1;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #0e151c;
+    --superficie: #16202a;
+    --texto: #e7edf3;
+    --texto-suave: #92a2b2;
+    --borde: #263543;
+    --acento: #6ba4ff;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--fondo);
+  color: var(--texto);
+  font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+h1 {
+  margin: 0 0 8px;
+  font-size: 24px;
+}
+
+p {
+  margin: 0;
+  color: var(--texto-suave);
+}
+
+.pagina {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}

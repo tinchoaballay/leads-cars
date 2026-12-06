@@ -5,13 +5,15 @@
 > Al terminar cada paso: tildá el roadmap, anotá decisiones y hacé commit.
 
 ## Qué es
-CRM de **leads** para agencias de autos. Pensado para el celular del vendedor.
+CRM de **leads** para agencias de autos. Aplicación web, pensada para usarse bien desde el navegador
+del celular y de la computadora (diseño responsive). No es una app móvil ni una PWA instalable.
 Cada agencia tiene vendedores y un gerente. El producto se prueba como piloto en pocas agencias.
 
 ## Alcance (cerrado)
 Incluye: leads, clientes, tareas, registro de actividad, score y temperatura, lista "Para hoy",
 tablero por etapas, resumen, configuración de puntos del score (gerente).
-**No incluye:** stock, sitio web público, cotizaciones, créditos, integraciones con APIs externas.
+**No incluye:** stock, sitio web público, cotizaciones, créditos, integraciones con APIs externas,
+app móvil nativa, PWA instalable.
 Los botones de WhatsApp y llamada son enlaces directos (wa.me, tel:).
 
 ## Fuente de verdad del comportamiento
@@ -20,9 +22,9 @@ Es la referencia de pantallas, textos en español rioplatense, reglas de score y
 Hay que portarlo, no reinventarlo. Ante duda, se hace lo que hace el prototipo.
 
 ## Stack decidido
-- Frontend: React + Vite + TypeScript, PWA instalable
+- Frontend: React + Vite + TypeScript, aplicación web responsive
 - Backend: Supabase (Postgres + Auth + RLS)
-- Hosting: Vercel o Netlify
+- Hosting: Vercel (conectado a GitHub: cada push despliega solo)
 - Repositorio: Git + GitHub (privado)
 - Idioma de la interfaz: español (Argentina). Moneda y fechas: es-AR.
 
@@ -46,11 +48,11 @@ Hay que portarlo, no reinventarlo. Ante duda, se hace lo que hace el prototipo.
 - Commits chicos, en español, con prefijo: `feat:`, `fix:`, `docs:`, `chore:`.
 - Una rama por paso del roadmap (`paso-03-login`), merge a `main` al terminar.
 - No guardar secretos en el repo. Variables en `.env.local` (ignorado por git) y `.env.example` documentado.
-- Antes de cerrar un paso: que compile, que funcione en celular (ancho 390 px) y que el roadmap esté actualizado.
+- Antes de cerrar un paso: que compile (`npm run build`), que se vea bien en pantalla chica (390 px de ancho) y en computadora, y que el roadmap esté actualizado.
 
 ## Roadmap
-- [ ] 0. Preparar entorno (Node, Git, VS Code, cuentas de GitHub y Supabase) y crear el repo con este archivo y el prototipo
-- [ ] 1. Proyecto React + Vite + TS, estructura de carpetas, PWA básica, primer deploy
+- [x] 0. Preparar entorno (Node, Git, VS Code, cuentas de GitHub y Supabase) y crear el repo con este archivo y el prototipo
+- [x] 1. Proyecto React + Vite + TS, base limpia y primer deploy en Vercel
 - [ ] 2. Esquema de base de datos en Supabase (agencias, usuarios, clientes, leads, tareas, actividades, eventos) y reglas RLS
 - [ ] 3. Login y roles; el gerente invita vendedores
 - [ ] 4. Portar lógica de negocio (score, temperatura, etapas) a módulos con tests
@@ -66,12 +68,14 @@ Hay que portarlo, no reinventarlo. Ante duda, se hace lo que hace el prototipo.
 - [ ] 14. Piloto con la primera agencia
 
 ## Estado actual
-Paso en curso: 0
-Último commit: —
-Pendiente inmediato: —
+Paso en curso: 2
+Último commit: docs: paso 1 completo
+Pendiente inmediato: crear el proyecto en Supabase y definir el esquema de tablas
 
 ## Decisiones tomadas
-- (Anotar acá cada decisión importante con fecha, para no rediscutirla.)
+- 2026-12-06: el sistema es solo web, sin app móvil ni PWA por ahora.
+- 2026-12-06: se publica en Vercel, conectado a GitHub; cada push a `main` despliega solo.
+- 2026-12-06: Supabase plan gratis durante el desarrollo; pasar a Pro (25 USD/mes) cuando la primera agencia cargue datos reales. Un solo proyecto para todas las agencias.
 
 ## Cómo retomar en una sesión nueva
 1. Abrir la carpeta en VS Code con Claude Code, o pegar este archivo como primer mensaje.
