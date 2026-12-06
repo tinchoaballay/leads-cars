@@ -76,6 +76,7 @@ Pendiente inmediato: crear el proyecto en Supabase y definir el esquema de tabla
 - 2026-12-06: el sistema es solo web, sin app móvil ni PWA por ahora.
 - 2026-12-06: se publica en Vercel, conectado a GitHub; cada push a `main` despliega solo.
 - 2026-12-06: Supabase plan gratis durante el desarrollo; pasar a Pro (25 USD/mes) cuando la primera agencia cargue datos reales. Un solo proyecto para todas las agencias.
+- 2026-12-06: se publica en Vercel (https://leads-cars.vercel.app), conectado a GitHub; cada push a `main` despliega solo.
 
 ## Cómo retomar en una sesión nueva
 1. Abrir la carpeta en VS Code con Claude Code, o pegar este archivo como primer mensaje.
