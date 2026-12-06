@@ -1,0 +1,79 @@
+# Leads Automotor — Contexto del proyecto
+
+> Este archivo es la memoria del proyecto. Claude Code lo lee solo al abrir la carpeta.
+> En una sesión nueva sin Claude Code, pegá este archivo completo como primer mensaje.
+> Al terminar cada paso: tildá el roadmap, anotá decisiones y hacé commit.
+
+## Qué es
+CRM de **leads** para agencias de autos. Pensado para el celular del vendedor.
+Cada agencia tiene vendedores y un gerente. El producto se prueba como piloto en pocas agencias.
+
+## Alcance (cerrado)
+Incluye: leads, clientes, tareas, registro de actividad, score y temperatura, lista "Para hoy",
+tablero por etapas, resumen, configuración de puntos del score (gerente).
+**No incluye:** stock, sitio web público, cotizaciones, créditos, integraciones con APIs externas.
+Los botones de WhatsApp y llamada son enlaces directos (wa.me, tel:).
+
+## Fuente de verdad del comportamiento
+`prototipo/leads-automotor.html` (archivo único, datos en localStorage).
+Es la referencia de pantallas, textos en español rioplatense, reglas de score y flujos.
+Hay que portarlo, no reinventarlo. Ante duda, se hace lo que hace el prototipo.
+
+## Stack decidido
+- Frontend: React + Vite + TypeScript, PWA instalable
+- Backend: Supabase (Postgres + Auth + RLS)
+- Hosting: Vercel o Netlify
+- Repositorio: Git + GitHub (privado)
+- Idioma de la interfaz: español (Argentina). Moneda y fechas: es-AR.
+
+## Reglas de negocio clave (vienen del prototipo)
+- Etapas: nuevo, contactado, calificado, visita, cotizacion, negociacion, reservado, ganado, perdido.
+  Cerradas: ganado y perdido.
+- Temperatura: frío / tibio / caliente. Automática según score, o manual con motivo obligatorio y registro de quién y cuándo.
+- Score 0–100: arranca en 10, suma o resta puntos por eventos (hablamos, pidió precio, financiación, presupuesto,
+  usado, agendó visita, hizo visita, oferta, sin respuesta, pospuso, descartó, ya compró = score 0).
+  Baja por inactividad: después de N días sin contacto, X puntos por día, con tope. Todo configurable por agencia.
+  Umbrales iniciales: tibio desde 31, caliente desde 66.
+- El score mide señales comerciales. No mide solvencia ni decide créditos.
+- Crédito: campo informativo (no necesita, por evaluar, parece calificar financiera, parece calificar propio, no califica).
+- Teléfono duplicado: avisar y permitir agregar la consulta al lead abierto o crear uno nuevo. Nunca bloquear.
+- Un lead abierto sin próxima tarea aparece como alerta.
+- "Para hoy" ordena: tareas vencidas, parece calificar a crédito sin visita, calientes sin contacto 48 h, tareas de hoy, sin tarea.
+- Roles: vendedor ve solo sus leads. Gerente ve todo y edita la configuración del score.
+
+## Convenciones
+- Cada tabla de negocio lleva `agencia_id`. Seguridad por RLS, nunca solo en el frontend.
+- Commits chicos, en español, con prefijo: `feat:`, `fix:`, `docs:`, `chore:`.
+- Una rama por paso del roadmap (`paso-03-login`), merge a `main` al terminar.
+- No guardar secretos en el repo. Variables en `.env.local` (ignorado por git) y `.env.example` documentado.
+- Antes de cerrar un paso: que compile, que funcione en celular (ancho 390 px) y que el roadmap esté actualizado.
+
+## Roadmap
+- [ ] 0. Preparar entorno (Node, Git, VS Code, cuentas de GitHub y Supabase) y crear el repo con este archivo y el prototipo
+- [ ] 1. Proyecto React + Vite + TS, estructura de carpetas, PWA básica, primer deploy
+- [ ] 2. Esquema de base de datos en Supabase (agencias, usuarios, clientes, leads, tareas, actividades, eventos) y reglas RLS
+- [ ] 3. Login y roles; el gerente invita vendedores
+- [ ] 4. Portar lógica de negocio (score, temperatura, etapas) a módulos con tests
+- [ ] 5. Pantalla "Para hoy"
+- [ ] 6. Nuevo lead con detección de duplicados
+- [ ] 7. Hoja "Registrar qué pasó" (actividad, score, próxima tarea)
+- [ ] 8. Ficha del lead (etapa, crédito, auto, temperatura manual, tareas, historial)
+- [ ] 9. Lista y tablero de leads con filtros
+- [ ] 10. Resumen y configuración del score (gerente)
+- [ ] 11. Importar leads desde CSV
+- [ ] 12. Email diario con "Para hoy" (opcional)
+- [ ] 13. Analítica de uso, términos y privacidad (Ley 25.326), backups
+- [ ] 14. Piloto con la primera agencia
+
+## Estado actual
+Paso en curso: 0
+Último commit: —
+Pendiente inmediato: —
+
+## Decisiones tomadas
+- (Anotar acá cada decisión importante con fecha, para no rediscutirla.)
+
+## Cómo retomar en una sesión nueva
+1. Abrir la carpeta en VS Code con Claude Code, o pegar este archivo como primer mensaje.
+2. Pedir: "Leé CLAUDE.md, revisá `git log --oneline -10` y decime en qué paso estamos".
+3. Trabajar un paso por vez y cerrarlo con commit y actualización de este archivo.
