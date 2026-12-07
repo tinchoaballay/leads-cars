@@ -21,6 +21,8 @@ type Agencia = {
   prueba_hasta: string
   activa_hasta: string | null
   tiene_acceso: boolean
+  max_vendedores: number
+  vendedores_activos: string[]
 }
 
 const db = supabase!
@@ -130,19 +132,22 @@ type Persona = { id: string; nombre: string; rol: string; activo: boolean }
 function Equipo({ volver }: { volver: () => void }) {
   const [equipo, setEquipo] = useState<Persona[]>([])
   const [pendientes, setPendientes] = useState<string[]>([])
+  const [maximo, setMaximo] = useState<number | null>(null)
   const [aviso, setAviso] = useState('')
   const enlace = `${window.location.origin}/?invitacion`
 
   const cargar = useCallback(async () => {
-    const [p, i] = await Promise.all([
+    const [p, i, a] = await Promise.all([
       db.from('perfiles').select('id,nombre,rol,activo').order('creado_en'),
       db.rpc('invitaciones_pendientes'),
+      db.from('agencias').select('max_vendedores').single(),
     ])
-    const falla = p.error ?? i.error
+    const falla = p.error ?? i.error ?? a.error
     if (falla) setAviso(falla.message)
     else {
       setEquipo(p.data as Persona[])
       setPendientes(i.data as string[])
+      setMaximo((a.data as { max_vendedores: number }).max_vendedores)
     }
   }, [])
 
@@ -176,6 +181,9 @@ function Equipo({ volver }: { volver: () => void }) {
         <h1>Mi equipo</h1>
         <button className="btn sm" onClick={volver}>Volver</button>
       </div>
+      {maximo !== null && (
+        <p className="sub">Vendedores activos: {equipo.filter((p) => p.rol === 'vendedor' && p.activo).length} de {maximo}</p>
+      )}
       <form className="box f" onSubmit={invitar}>
         <label>Email del vendedor<input name="email" type="email" required /></label>
         <button className="btn p">Invitar</button>
@@ -298,6 +306,15 @@ function PanelAdmin({ volver }: { volver: () => void }) {
     void cargar()
   }
 
+  async function cambiarLimite(a: Agencia) {
+    const v = window.prompt(`Máximo de vendedores para ${a.nombre}`, String(a.max_vendedores))
+    if (v === null) return
+    if (!/^\d+$/.test(v.trim())) return setAviso('Escribí un número entero.')
+    const { error } = await db.rpc('admin_cambiar_limite', { p_agencia: a.id, p_max: Number(v) })
+    setAviso(error ? error.message : '')
+    void cargar()
+  }
+
   return (
     <main className="pagina">
       <div className="fila">
@@ -317,10 +334,15 @@ function PanelAdmin({ volver }: { volver: () => void }) {
             {a.estado === 'prueba' && ` hasta ${fecha(a.prueba_hasta)}`}
             {a.estado === 'activa' && (a.activa_hasta ? ` hasta ${fecha(a.activa_hasta)}` : ' sin vencimiento')}
           </div>
+          <div className="sub">
+            Vendedores activos: <b>{a.vendedores_activos.length} de {a.max_vendedores}</b>
+            {a.vendedores_activos.length > 0 && ` · ${a.vendedores_activos.join(', ')}`}
+          </div>
           <div className="acciones">
             <button className="btn sm" onClick={() => cambiar(a, 'activa', 30)}>Activar 30 días</button>
             <button className="btn sm" onClick={() => cambiar(a, 'activa')}>Sin vencimiento</button>
             <button className="btn sm" onClick={() => cambiar(a, 'suspendida')}>Suspender</button>
+            <button className="btn sm" onClick={() => cambiarLimite(a)}>Cambiar límite</button>
           </div>
         </div>
       ))}
