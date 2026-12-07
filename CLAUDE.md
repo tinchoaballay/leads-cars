@@ -53,7 +53,7 @@ Hay que portarlo, no reinventarlo. Ante duda, se hace lo que hace el prototipo.
 ## Roadmap
 - [x] 0. Preparar entorno (Node, Git, VS Code, cuentas de GitHub y Supabase) y crear el repo con este archivo y el prototipo
 - [x] 1. Proyecto React + Vite + TS, base limpia y primer deploy en Vercel
-- [ ] 2. Esquema de base de datos en Supabase (agencias, usuarios, clientes, leads, tareas, actividades, eventos) y reglas RLS
+- [x] 2. Esquema de base de datos en Supabase (agencias, usuarios, clientes, leads, tareas, actividades, eventos) y reglas RLS
 - [ ] 3. Login y roles; el gerente invita vendedores
 - [ ] 4. Portar lógica de negocio (score, temperatura, etapas) a módulos con tests
 - [ ] 5. Pantalla "Para hoy"
@@ -71,6 +71,11 @@ Hay que portarlo, no reinventarlo. Ante duda, se hace lo que hace el prototipo.
 Paso en curso: 2
 Último commit: docs: paso 1 completo
 Pendiente inmediato: crear el proyecto en Supabase y definir el esquema de tablas
+Paso en curso: 3 (login y roles) y en "Decisiones tomadas" agregá: 
+  - 2026-12-06: Supabase, proyecto leads-cars, plan Free (pasar a Pro antes de datos reales).
+  - 2026-12-06: migraciones 0001 (esquema y RLS) y 0002 (superadmin y prueba de 14 días). Cambios futuros = archivos nuevos.
+  - 2026-12-06: sin pasarela de pago; el superadmin activa o suspende agencias a mano.
+  - 2026-12-06: variables VITE_SUPABASE_URL y VITE_SUPABASE_KEY (clave pública).
 
 ## Decisiones tomadas
 - 2026-12-06: el sistema es solo web, sin app móvil ni PWA por ahora.
