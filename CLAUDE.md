@@ -61,16 +61,16 @@ Hay que portarlo, no reinventarlo. Ante duda, se hace lo que hace el prototipo.
 - [x] 7. Hoja "Registrar qué pasó" (actividad, score, próxima tarea)
 - [x] 8. Ficha del lead (etapa, crédito, auto, temperatura manual, tareas, historial)
 - [x] 9. Lista y tablero de leads con filtros
-- [ ] 10. Resumen y configuración del score (gerente)
+- [x] 10. Resumen y configuración del score (gerente)
 - [ ] 11. Importar leads desde CSV
 - [ ] 12. Email diario con "Para hoy" (opcional)
 - [ ] 13. Analítica de uso, términos y privacidad (Ley 25.326), backups
 - [ ] 14. Piloto con la primera agencia
 
 ## Estado actual
-Paso en curso: 10 (resumen y configuración del score)
-Último commit: feat: lista y tablero de leads con filtros
-Pendiente inmediato: pestaña Resumen y pantalla para que el gerente edite config_score
+Paso en curso: 11 (importar leads desde CSV)
+Último commit: feat: resumen y configuracion del score
+Pendiente inmediato: importar CSV vinculando teléfonos repetidos (no duplicar clientes). Antes, traer los leads por páginas: hoy la consulta llega hasta 1.000
 Pendiente antes de que se registre gente de afuera: SMTP propio para los emails de Supabase
 
 ## Decisiones tomadas
