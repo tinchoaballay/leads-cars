@@ -57,7 +57,7 @@ Hay que portarlo, no reinventarlo. Ante duda, se hace lo que hace el prototipo.
 - [x] 3. Login y roles; el gerente invita vendedores
 - [x] 4. Portar lógica de negocio (score, temperatura, etapas) a módulos con tests
 - [x] 5. Pantalla "Para hoy"
-- [ ] 6. Nuevo lead con detección de duplicados
+- [x] 6. Nuevo lead con detección de duplicados
 - [ ] 7. Hoja "Registrar qué pasó" (actividad, score, próxima tarea)
 - [ ] 8. Ficha del lead (etapa, crédito, auto, temperatura manual, tareas, historial)
 - [ ] 9. Lista y tablero de leads con filtros
@@ -68,11 +68,10 @@ Hay que portarlo, no reinventarlo. Ante duda, se hace lo que hace el prototipo.
 - [ ] 14. Piloto con la primera agencia
 
 ## Estado actual
-Paso en curso: 5 (pantalla "Para hoy")
-Último commit: feat: logica de score, temperatura y etapas con tests
-Pendiente inmediato: mostrar "Para hoy" con los datos de Supabase usando src/dominio
+Paso en curso: 7 (hoja "Registrar qué pasó")
+Último commit: feat: nuevo lead con deteccion de duplicados
+Pendiente inmediato: registrar actividad usando src/dominio/registrar.ts (guardar todo junto con una función en la base, migración 0006)
 Pendiente antes de que se registre gente de afuera: SMTP propio para los emails de Supabase
-Paso en curso: 6.
 
 ## Decisiones tomadas
 - 2026-12-06: el sistema es solo web, sin app móvil ni PWA por ahora.
@@ -85,6 +84,7 @@ Paso en curso: 6.
 - 2026-12-07: migración 0003: el gerente invita vendedores por email; se registran con el enlace `/?invitacion`.
 - 2026-12-07: migración 0004: hasta 5 vendedores activos por agencia; el superadmin ve cuántos hay y puede cambiar el límite.
 - 2026-12-07: en las instrucciones, explicar debajo de cada comando para qué sirve.
+- 2026-12-07: migración 0005: `buscar_duplicado` y `crear_lead`. Los teléfonos argentinos se guardan en 10 dígitos y WhatsApp agrega 549 (`src/dominio/telefono.ts`).
 
 ## Cómo retomar en una sesión nueva
 1. Abrir la carpeta en VS Code con Claude Code, o pegar este archivo como primer mensaje.
