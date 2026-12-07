@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import { CONTACTO_EMAIL } from './config'
+import ParaHoy from './ParaHoy'
 import './index.css'
 
 type Estado = {
@@ -405,16 +406,20 @@ function Cuenta({ session }: { session: Session }) {
   if (!estado.tiene_acceso) return <><Bloqueada estado={estado} /><div className="centro-pie">{botonAdmin}</div></>
 
   return (
-    <Tarjeta titulo={`Hola, ${estado.nombre}`}>
-      <p>{estado.agencia} · {estado.rol}</p>
+    <main className="pagina">
+      <header className="fila barra">
+        <div><div className="brand">Leads</div><div className="sub">{estado.nombre} · {estado.agencia}</div></div>
+        <div className="acciones">
+          {estado.rol === 'gerente' && <button className="btn sm" onClick={() => setVerEquipo(true)}>Mi equipo</button>}
+          {admin && <button className="btn sm" onClick={() => setPanel(true)}>Superadmin</button>}
+          <button className="btn sm" onClick={salir}>Salir</button>
+        </div>
+      </header>
       {estado.estado === 'prueba' && estado.vence_en && (
         <div className="notice">Tu prueba gratis dura hasta el {fecha(estado.vence_en)}.</div>
       )}
-      <p className="sub">Pronto vas a ver acá tus leads para hoy.</p>
-      {estado.rol === 'gerente' && <button className="btn p" onClick={() => setVerEquipo(true)}>Mi equipo</button>}
-      {botonAdmin}
-      <button className="link" onClick={salir}>Salir</button>
-    </Tarjeta>
+      <ParaHoy esGerente={estado.rol === 'gerente'} />
+    </main>
   )
 }
 

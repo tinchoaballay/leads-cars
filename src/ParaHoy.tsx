@@ -1,0 +1,138 @@
+import { useCallback, useEffect, useState } from 'react'
+import { supabase } from './supabase'
+import { paraHoy, proximaTarea, type Motivo } from './dominio/paraHoy'
+import { calcularScore, temperatura } from './dominio/score'
+import { ETAPAS, type ConfigScore, type Credito, type Etapa, type Lead, type Senal, type Temperatura } from './dominio/tipos'
+
+type Fila = {
+  id: string
+  etapa: Etapa
+  credito: Credito | null
+  temperatura_manual: Temperatura | null
+  ultima_interaccion: string
+  marca: string | null
+  modelo: string | null
+  anio: number | null
+  vendedor_id: string | null
+  clientes: { nombre: string; telefono: string }
+  tareas: { id: string; tipo: string; vence_en: string; estado: 'pendiente' | 'completada' | 'cancelada' }[]
+  eventos_score: { senal: Senal }[]
+}
+
+type LeadPantalla = Lead & { id: string; cliente: string; telefono: string; auto: string; vendedor: string }
+
+const TEMPERATURA: Record<Temperatura, string> = { frio: 'Frío', tibio: 'Tibio', caliente: 'Caliente' }
+const CREDITO: Partial<Record<Credito, string>> = {
+  porevaluar: 'Crédito por evaluar', financiera: 'Crédito: financiera', propio: 'Crédito: propio', no: 'No califica a crédito',
+}
+const hora = (d: Date) => d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
+const fechaHora = (d: Date) => d.toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
+
+function hace(desde: Date) {
+  const horas = Math.round((Date.now() - desde.getTime()) / 3600e3)
+  return horas < 48 ? `hace ${horas} h` : `hace ${Math.floor(horas / 24)} d`
+}
+
+function etiqueta(motivo: Motivo, lead: LeadPantalla): { texto: string; clase: string } {
+  const t = proximaTarea(lead)
+  const deLaTarea = !t ? 'Sin próxima tarea'
+    : t.vence_en < new Date() ? `Vencida: ${t.tipo} · ${fechaHora(t.vence_en)}`
+    : t.vence_en.toDateString() === new Date().toDateString() ? `Hoy ${hora(t.vence_en)}: ${t.tipo}`
+    : ''
+  if (motivo === 'credito') {
+    return { texto: 'Parece calificar a crédito y no tiene visita agendada' + (deLaTarea && ` · ${deLaTarea}`), clase: 'hot' }
+  }
+  if (motivo === 'caliente') return { texto: `Caliente, sin contacto ${hace(lead.ultima_interaccion)}`, clase: 'hot' }
+  return { texto: deLaTarea, clase: motivo === 'hoy' ? '' : 'late' }
+}
+
+async function traer() {
+  const db = supabase!
+  // La base ya filtra: el vendedor recibe solo sus leads y el gerente, los de su agencia.
+  const [leads, config, perfiles] = await Promise.all([
+    db.from('leads')
+      .select('id,etapa,credito,temperatura_manual,ultima_interaccion,marca,modelo,anio,vendedor_id,clientes(nombre,telefono),tareas(id,tipo,vence_en,estado),eventos_score(senal)')
+      .not('etapa', 'in', '(ganado,perdido)'),
+    db.from('config_score').select('*').single(),
+    db.from('perfiles').select('id,nombre'),
+  ])
+  const error = leads.error ?? config.error ?? perfiles.error
+  if (error) throw new Error(error.message)
+
+  const nombres = new Map(perfiles.data!.map((p) => [p.id, p.nombre as string]))
+  const filas = leads.data as unknown as Fila[]
+  return {
+    config: config.data as ConfigScore,
+    leads: filas.map((f): LeadPantalla => ({
+      id: f.id,
+      etapa: f.etapa,
+      credito: f.credito,
+      temperatura_manual: f.temperatura_manual,
+      ultima_interaccion: new Date(f.ultima_interaccion),
+      senales: f.eventos_score.map((e) => e.senal),
+      tareas: f.tareas.map((t) => ({ ...t, vence_en: new Date(t.vence_en) })),
+      cliente: f.clientes.nombre,
+      telefono: f.clientes.telefono.replace(/\D/g, ''),
+      auto: [f.marca, f.modelo, f.anio].filter(Boolean).join(' ') || 'Sin vehículo',
+      vendedor: f.vendedor_id ? (nombres.get(f.vendedor_id) ?? '—') : 'Sin asignar',
+    })),
+  }
+}
+
+export default function ParaHoy({ esGerente }: { esGerente: boolean }) {
+  const [datos, setDatos] = useState<Awaited<ReturnType<typeof traer>> | null>(null)
+  const [error, setError] = useState('')
+
+  const cargar = useCallback(() => {
+    traer()
+      .then((d) => { setDatos(d); setError('') })
+      .catch((e: Error) => setError(e.message))
+  }, [])
+
+  // Recarga al volver a la pestaña, para no mostrar datos viejos.
+  useEffect(() => {
+    cargar()
+    window.addEventListener('focus', cargar)
+    return () => window.removeEventListener('focus', cargar)
+  }, [cargar])
+
+  if (error) {
+    return <div className="notice" role="alert">No pudimos cargar los leads: {error} <button className="btn sm" onClick={cargar}>Reintentar</button></div>
+  }
+  if (!datos) return <p className="sub">Cargando…</p>
+
+  const filas = paraHoy(datos.leads, datos.config)
+  const despues = datos.leads.length - filas.length
+
+  return (
+    <>
+      <div>
+        <h1>Para hoy</h1>
+        <p className="sub">
+          {filas.length ? `${filas.length} lead${filas.length > 1 ? 's' : ''} para atender, el más urgente primero` : 'Estás al día'}
+        </p>
+      </div>
+      {!filas.length && <div className="box"><p className="sub">No tenés nada pendiente por ahora.</p></div>}
+      {filas.map(({ lead, motivo }) => {
+        const temp = temperatura(lead, datos.config)
+        const { texto, clase } = etiqueta(motivo, lead)
+        return (
+          <div className="box item" key={lead.id}>
+            <div className="datos">
+              <div><b>{lead.cliente}</b> <span className={`pill t-${temp}`}>{TEMPERATURA[temp]} {calcularScore(lead, datos.config).score}</span></div>
+              <div className="sub">
+                {[lead.auto, ETAPAS.find(([k]) => k === lead.etapa)![1], lead.credito && CREDITO[lead.credito], esGerente && lead.vendedor].filter(Boolean).join(' · ')}
+              </div>
+              <div className={`tag ${clase}`}>{texto}</div>
+            </div>
+            <div className="acciones">
+              <a className="btn" href={`https://wa.me/${lead.telefono}`} target="_blank" rel="noopener">WhatsApp</a>
+              <a className="btn" href={`tel:${lead.telefono}`}>Llamar</a>
+            </div>
+          </div>
+        )
+      })}
+      {despues > 0 && <p className="sub">{despues} lead{despues > 1 ? 's' : ''} más con tarea para otro día.</p>}
+    </>
+  )
+}
