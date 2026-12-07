@@ -56,7 +56,7 @@ Hay que portarlo, no reinventarlo. Ante duda, se hace lo que hace el prototipo.
 - [x] 2. Esquema de base de datos en Supabase (agencias, usuarios, clientes, leads, tareas, actividades, eventos) y reglas RLS
 - [x] 3. Login y roles; el gerente invita vendedores
 - [x] 4. Portar lógica de negocio (score, temperatura, etapas) a módulos con tests
-- [ ] 5. Pantalla "Para hoy"
+- [x] 5. Pantalla "Para hoy"
 - [ ] 6. Nuevo lead con detección de duplicados
 - [ ] 7. Hoja "Registrar qué pasó" (actividad, score, próxima tarea)
 - [ ] 8. Ficha del lead (etapa, crédito, auto, temperatura manual, tareas, historial)
@@ -72,6 +72,7 @@ Paso en curso: 5 (pantalla "Para hoy")
 Último commit: feat: logica de score, temperatura y etapas con tests
 Pendiente inmediato: mostrar "Para hoy" con los datos de Supabase usando src/dominio
 Pendiente antes de que se registre gente de afuera: SMTP propio para los emails de Supabase
+Paso en curso: 6.
 
 ## Decisiones tomadas
 - 2026-12-06: el sistema es solo web, sin app móvil ni PWA por ahora.
