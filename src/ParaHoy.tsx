@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import NuevoLead from './NuevoLead'
+import Registrar from './Registrar'
 import { numeroWhatsApp } from './dominio/telefono'
 import { paraHoy, proximaTarea, type Motivo } from './dominio/paraHoy'
 import { calcularScore, temperatura } from './dominio/score'
@@ -86,6 +87,7 @@ export default function ParaHoy({ esGerente }: { esGerente: boolean }) {
   const [error, setError] = useState('')
   const [cargando, setCargando] = useState(false)
   const [mensaje, setMensaje] = useState('')
+  const [registrando, setRegistrando] = useState<LeadPantalla | null>(null)
 
   const cargar = useCallback(() => {
     traer()
@@ -131,6 +133,7 @@ export default function ParaHoy({ esGerente }: { esGerente: boolean }) {
               <div className={`tag ${clase}`}>{texto}</div>
             </div>
             <div className="acciones">
+              <button className="btn p" onClick={() => { setMensaje(''); setRegistrando(lead) }}>Registrar</button>
               <a className="btn" href={`https://wa.me/${numeroWhatsApp(lead.telefono)}`} target="_blank" rel="noopener">WhatsApp</a>
               <a className="btn" href={`tel:${lead.telefono}`}>Llamar</a>
             </div>
@@ -139,6 +142,10 @@ export default function ParaHoy({ esGerente }: { esGerente: boolean }) {
       })}
       {despues > 0 && <p className="sub">{despues} lead{despues > 1 ? 's' : ''} más con tarea para otro día.</p>}
       <button className="btn p flotante" onClick={() => { setMensaje(''); setCargando(true) }}>+ Nuevo lead</button>
+      {registrando && (
+        <Registrar lead={registrando} config={datos.config} cerrar={() => setRegistrando(null)}
+          guardado={(m) => { setRegistrando(null); setMensaje(m); cargar() }} />
+      )}
       {cargando && (
         <NuevoLead esGerente={esGerente} cerrar={() => setCargando(false)}
           guardado={(m) => { setCargando(false); setMensaje(m); cargar() }} />
