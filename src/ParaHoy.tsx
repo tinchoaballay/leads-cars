@@ -3,11 +3,12 @@ import { supabase } from './supabase'
 import NuevoLead from './NuevoLead'
 import Registrar from './Registrar'
 import Ficha from './Ficha'
+import ListaLeads, { type LeadLista } from './ListaLeads'
 import { fechaHora, TEMPERATURA } from './textos'
 import { numeroWhatsApp } from './dominio/telefono'
 import { paraHoy, proximaTarea, type Motivo } from './dominio/paraHoy'
 import { calcularScore, temperatura } from './dominio/score'
-import { ETAPAS, type ConfigScore, type Credito, type Etapa, type Lead, type Senal, type Temperatura } from './dominio/tipos'
+import { ETAPAS, type ConfigScore, type Credito, type Etapa, type Senal, type Temperatura } from './dominio/tipos'
 
 type Fila = {
   id: string
@@ -19,12 +20,15 @@ type Fila = {
   modelo: string | null
   anio: number | null
   vendedor_id: string | null
+  origen: string
+  forma_pago: string | null
+  motivo_perdida: string | null
   clientes: { nombre: string; telefono: string }
   tareas: { id: string; tipo: string; vence_en: string; estado: 'pendiente' | 'completada' | 'cancelada' }[]
   eventos_score: { senal: Senal }[]
 }
 
-type LeadPantalla = Lead & { id: string; cliente: string; telefono: string; auto: string; vendedor: string }
+type LeadPantalla = LeadLista
 
 const CREDITO: Partial<Record<Credito, string>> = {
   porevaluar: 'Crédito por evaluar', financiera: 'Crédito: financiera', propio: 'Crédito: propio', no: 'No califica a crédito',
@@ -53,7 +57,7 @@ async function traer() {
   // La base ya filtra: el vendedor recibe solo sus leads y el gerente, los de su agencia.
   const [leads, config, perfiles] = await Promise.all([
     db.from('leads')
-      .select('id,etapa,credito,temperatura_manual,ultima_interaccion,marca,modelo,anio,vendedor_id,clientes(nombre,telefono),tareas(id,tipo,vence_en,estado),eventos_score(senal)')
+      .select('id,etapa,credito,temperatura_manual,ultima_interaccion,marca,modelo,anio,vendedor_id,origen,forma_pago,motivo_perdida,clientes(nombre,telefono),tareas(id,tipo,vence_en,estado),eventos_score(senal)')
       .order('creado_en', { ascending: false }),
     db.from('config_score').select('*').single(),
     db.from('perfiles').select('id,nombre'),
@@ -76,6 +80,10 @@ async function traer() {
       cliente: f.clientes.nombre,
       telefono: f.clientes.telefono.replace(/\D/g, ''),
       auto: [f.marca, f.modelo, f.anio].filter(Boolean).join(' ') || 'Sin vehículo',
+      vendedorId: f.vendedor_id,
+      origen: f.origen,
+      formaPago: f.forma_pago,
+      motivoPerdida: f.motivo_perdida,
       vendedor: f.vendedor_id ? (nombres.get(f.vendedor_id) ?? '—') : 'Sin asignar',
     })),
   }
@@ -86,6 +94,7 @@ export default function ParaHoy({ esGerente }: { esGerente: boolean }) {
   const [error, setError] = useState('')
   const [cargando, setCargando] = useState(false)
   const [mensaje, setMensaje] = useState('')
+  const [vista, setVista] = useState<'hoy' | 'leads'>('hoy')
   const [ficha, setFicha] = useState<string | null>(null)
   const [registrando, setRegistrando] = useState<LeadPantalla | null>(null)
 
@@ -108,18 +117,25 @@ export default function ParaHoy({ esGerente }: { esGerente: boolean }) {
   if (!datos) return <p className="sub">Cargando…</p>
 
   const filas = paraHoy(datos.leads, datos.config)
-  const enLaLista = new Set(filas.map((f) => f.lead.id))
-  const otros = datos.leads.filter((l) => !enLaLista.has(l.id))
+  const paraDespues = datos.leads.filter((l) => l.etapa !== 'ganado' && l.etapa !== 'perdido').length - filas.length
 
   return (
     <>
+      <nav className="pestanas" aria-label="Secciones">
+        {([['hoy', 'Para hoy'], ['leads', 'Leads']] as const).map(([v, n]) => (
+          <button key={v} type="button" aria-current={vista === v ? 'page' : undefined} onClick={() => { setMensaje(''); setVista(v) }}>{n}</button>
+        ))}
+      </nav>
+      {mensaje && <div className="notice" role="status">{mensaje}</div>}
+      {vista === 'leads' ? (
+        <ListaLeads leads={datos.leads} config={datos.config} esGerente={esGerente} abrir={(id) => { setMensaje(''); setFicha(id) }} />
+      ) : (<>
       <div>
         <h1>Para hoy</h1>
         <p className="sub">
           {filas.length ? `${filas.length} lead${filas.length > 1 ? 's' : ''} para atender, el más urgente primero` : 'Estás al día'}
         </p>
       </div>
-      {mensaje && <div className="notice" role="status">{mensaje}</div>}
       {!filas.length && <div className="box"><p className="sub">No tenés nada pendiente por ahora.</p></div>}
       {filas.map(({ lead, motivo }) => {
         const temp = temperatura(lead, datos.config)
@@ -141,19 +157,8 @@ export default function ParaHoy({ esGerente }: { esGerente: boolean }) {
           </div>
         )
       })}
-      {otros.length > 0 && (
-        <details>
-          <summary>Otros leads ({otros.length}): para otro día y cerrados</summary>
-          <div className="f">
-            {otros.map((l) => (
-              <button type="button" className="box datos" key={l.id} onClick={() => { setMensaje(''); setFicha(l.id) }}>
-                <b>{l.cliente}</b>
-                <span className="sub">{l.auto} · {ETAPAS.find(([k]) => k === l.etapa)![1]}</span>
-              </button>
-            ))}
-          </div>
-        </details>
-      )}
+      {paraDespues > 0 && <p className="sub">{paraDespues} lead{paraDespues > 1 ? 's' : ''} más con tarea para otro día. Los ves en la pestaña Leads.</p>}
+      </>)}
       {ficha && <Ficha id={ficha} cerrar={() => { setFicha(null); cargar() }} />}
       <button className="btn p flotante" onClick={() => { setMensaje(''); setCargando(true) }}>+ Nuevo lead</button>
       {registrando && (
