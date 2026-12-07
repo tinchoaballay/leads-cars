@@ -62,15 +62,16 @@ Hay que portarlo, no reinventarlo. Ante duda, se hace lo que hace el prototipo.
 - [x] 8. Ficha del lead (etapa, crédito, auto, temperatura manual, tareas, historial)
 - [x] 9. Lista y tablero de leads con filtros
 - [x] 10. Resumen y configuración del score (gerente)
-- [ ] 11. Importar leads desde CSV
+- [x] 11a. Reportes en PDF para el gerente (por período)
+- [ ] 11b. Importar leads desde CSV
 - [ ] 12. Email diario con "Para hoy" (opcional)
 - [ ] 13. Analítica de uso, términos y privacidad (Ley 25.326), backups
 - [ ] 14. Piloto con la primera agencia
 
 ## Estado actual
-Paso en curso: 11 (importar leads desde CSV)
-Último commit: feat: resumen y configuracion del score
-Pendiente inmediato: importar CSV vinculando teléfonos repetidos (no duplicar clientes). Antes, traer los leads por páginas: hoy la consulta llega hasta 1.000
+Paso en curso: 11b (importar leads desde CSV)
+Último commit: feat: reportes en PDF para el gerente
+Pendiente inmediato: importar CSV vinculando teléfonos repetidos (no duplicar clientes)
 Pendiente antes de que se registre gente de afuera: SMTP propio para los emails de Supabase
 
 ## Decisiones tomadas
@@ -87,6 +88,8 @@ Pendiente antes de que se registre gente de afuera: SMTP propio para los emails 
 - 2026-12-07: migración 0005: `buscar_duplicado` y `crear_lead`. Los teléfonos argentinos se guardan en 10 dígitos y WhatsApp agrega 549 (`src/dominio/telefono.ts`).
 - 2026-12-07: migración 0006: `registrar_actividad`. La hoja "Registrar qué pasó" tiene un bloque Resultado (señó/reservó, venta concretada, no compra con motivo). No está en el prototipo: se agregó a pedido.
 - 2026-12-07: migración 0007: `editar_lead`. La ficha (`src/Ficha.tsx`) permite cambiar etapa, auto, crédito, temperatura y tareas, y reabrir leads cerrados. Textos compartidos en `src/textos.ts`.
+- 2026-12-07: reportes en PDF (jsPDF) desde Resumen, solo gerente. Ventas y pérdidas cuentan por fecha de cierre; conversión = ventas / leads nuevos del período. No está en el prototipo: se agregó a pedido.
+- 2026-12-07: las consultas grandes usan `src/todo.ts` para superar el límite de 1.000 filas.
 
 ## Cómo retomar en una sesión nueva
 1. Abrir la carpeta en VS Code con Claude Code, o pegar este archivo como primer mensaje.
