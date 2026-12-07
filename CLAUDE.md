@@ -59,7 +59,7 @@ Hay que portarlo, no reinventarlo. Ante duda, se hace lo que hace el prototipo.
 - [x] 5. Pantalla "Para hoy"
 - [x] 6. Nuevo lead con detección de duplicados
 - [x] 7. Hoja "Registrar qué pasó" (actividad, score, próxima tarea)
-- [ ] 8. Ficha del lead (etapa, crédito, auto, temperatura manual, tareas, historial)
+- [x] 8. Ficha del lead (etapa, crédito, auto, temperatura manual, tareas, historial)
 - [ ] 9. Lista y tablero de leads con filtros
 - [ ] 10. Resumen y configuración del score (gerente)
 - [ ] 11. Importar leads desde CSV
@@ -68,9 +68,9 @@ Hay que portarlo, no reinventarlo. Ante duda, se hace lo que hace el prototipo.
 - [ ] 14. Piloto con la primera agencia
 
 ## Estado actual
-Paso en curso: 8 (ficha del lead)
-Último commit: feat: registrar actividad y cerrar ventas
-Pendiente inmediato: ficha del lead (etapa, crédito, auto, temperatura manual, tareas, historial); debe permitir reabrir un lead cerrado
+Paso en curso: 9 (lista y tablero de leads con filtros)
+Último commit: feat: ficha del lead
+Pendiente inmediato: lista y tablero por etapas con filtros (reemplaza "Otros leads" al final de "Para hoy")
 Pendiente antes de que se registre gente de afuera: SMTP propio para los emails de Supabase
 
 ## Decisiones tomadas
@@ -86,6 +86,7 @@ Pendiente antes de que se registre gente de afuera: SMTP propio para los emails 
 - 2026-12-07: en las instrucciones, explicar debajo de cada comando para qué sirve.
 - 2026-12-07: migración 0005: `buscar_duplicado` y `crear_lead`. Los teléfonos argentinos se guardan en 10 dígitos y WhatsApp agrega 549 (`src/dominio/telefono.ts`).
 - 2026-12-07: migración 0006: `registrar_actividad`. La hoja "Registrar qué pasó" tiene un bloque Resultado (señó/reservó, venta concretada, no compra con motivo). No está en el prototipo: se agregó a pedido.
+- 2026-12-07: migración 0007: `editar_lead`. La ficha (`src/Ficha.tsx`) permite cambiar etapa, auto, crédito, temperatura y tareas, y reabrir leads cerrados. Textos compartidos en `src/textos.ts`.
 
 ## Cómo retomar en una sesión nueva
 1. Abrir la carpeta en VS Code con Claude Code, o pegar este archivo como primer mensaje.
