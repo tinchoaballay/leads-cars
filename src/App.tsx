@@ -26,6 +26,8 @@ type Agencia = {
 const db = supabase!
 const fecha = (v: string) => new Date(v).toLocaleDateString('es-AR')
 const salir = () => db.auth.signOut()
+// El enlace que comparte el gerente termina en ?invitacion
+const invitado = new URLSearchParams(window.location.search).has('invitacion')
 
 function traducir(mensaje: string) {
   if (/invalid login/i.test(mensaje)) return 'Email o contraseña incorrectos.'
@@ -49,7 +51,7 @@ function Tarjeta({ titulo, children }: { titulo: string; children: ReactNode }) 
 }
 
 function Ingreso() {
-  const [registro, setRegistro] = useState(false)
+  const [registro, setRegistro] = useState(invitado)
   const [aviso, setAviso] = useState('')
   const [ocupado, setOcupado] = useState(false)
 
@@ -74,11 +76,11 @@ function Ingreso() {
   }
 
   return (
-    <Tarjeta titulo={registro ? 'Probalo gratis 14 días' : 'Ingresar'}>
+    <Tarjeta titulo={registro ? (invitado ? 'Sumate a tu equipo' : 'Probalo gratis 14 días') : 'Ingresar'}>
       <form className="f" onSubmit={enviar}>
         {registro && (
           <>
-            <label>Nombre de la agencia<input name="agencia" required /></label>
+            {!invitado && <label>Nombre de la agencia<input name="agencia" required /></label>}
             <label>Tu nombre<input name="nombre" required /></label>
           </>
         )}
@@ -97,6 +99,114 @@ function Ingreso() {
         {registro ? 'Ya tengo cuenta' : 'Crear cuenta gratis'}
       </button>
     </Tarjeta>
+  )
+}
+
+function Sumarse({ session, agencia, listo }: { session: Session; agencia: string; listo: () => void }) {
+  const [aviso, setAviso] = useState('')
+
+  async function enviar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const d = new FormData(e.currentTarget)
+    const { error } = await db.rpc('aceptar_invitacion', { p_nombre: d.get('nombre') })
+    if (error) setAviso(error.message)
+    else listo()
+  }
+
+  return (
+    <Tarjeta titulo={`Te invitaron a ${agencia}`}>
+      <form className="f" onSubmit={enviar}>
+        <label>Tu nombre<input name="nombre" defaultValue={session.user.user_metadata.nombre} required /></label>
+        {aviso && <div className="notice" role="alert">{aviso}</div>}
+        <button className="btn p big">Sumarme como vendedor</button>
+      </form>
+      <button className="link" onClick={salir}>Salir</button>
+    </Tarjeta>
+  )
+}
+
+type Persona = { id: string; nombre: string; rol: string; activo: boolean }
+
+function Equipo({ volver }: { volver: () => void }) {
+  const [equipo, setEquipo] = useState<Persona[]>([])
+  const [pendientes, setPendientes] = useState<string[]>([])
+  const [aviso, setAviso] = useState('')
+  const enlace = `${window.location.origin}/?invitacion`
+
+  const cargar = useCallback(async () => {
+    const [p, i] = await Promise.all([
+      db.from('perfiles').select('id,nombre,rol,activo').order('creado_en'),
+      db.rpc('invitaciones_pendientes'),
+    ])
+    const falla = p.error ?? i.error
+    if (falla) setAviso(falla.message)
+    else {
+      setEquipo(p.data as Persona[])
+      setPendientes(i.data as string[])
+    }
+  }, [])
+
+  useEffect(() => { void cargar() }, [cargar])
+
+  async function invitar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const form = e.currentTarget
+    const { error } = await db.rpc('invitar_vendedor', { p_email: new FormData(form).get('email') })
+    setAviso(error ? error.message : 'Invitación creada. Mandale el enlace de abajo.')
+    if (!error) form.reset()
+    void cargar()
+  }
+
+  async function anular(email: string) {
+    const { error } = await db.rpc('anular_invitacion', { p_email: email })
+    setAviso(error ? error.message : '')
+    void cargar()
+  }
+
+  async function alternar(p: Persona) {
+    if (!window.confirm(`${p.activo ? 'Desactivar' : 'Activar'}: ${p.nombre}`)) return
+    const { error } = await db.from('perfiles').update({ activo: !p.activo }).eq('id', p.id)
+    setAviso(error ? error.message : '')
+    void cargar()
+  }
+
+  return (
+    <main className="pagina">
+      <div className="fila">
+        <h1>Mi equipo</h1>
+        <button className="btn sm" onClick={volver}>Volver</button>
+      </div>
+      <form className="box f" onSubmit={invitar}>
+        <label>Email del vendedor<input name="email" type="email" required /></label>
+        <button className="btn p">Invitar</button>
+      </form>
+      {aviso && <div className="notice" role="status">{aviso}</div>}
+      {pendientes.length > 0 && (
+        <div className="box">
+          <b>Invitaciones pendientes</b>
+          {pendientes.map((email) => (
+            <div className="fila" key={email}>
+              <span className="sub">{email}</span>
+              <button className="btn sm" onClick={() => anular(email)}>Anular</button>
+            </div>
+          ))}
+          <span className="sub">Enlace para registrarse: <b>{enlace}</b></span>
+          <button className="btn sm" onClick={() => navigator.clipboard.writeText(enlace).then(() => setAviso('Enlace copiado.'))}>
+            Copiar enlace
+          </button>
+        </div>
+      )}
+      {equipo.map((p) => (
+        <div className="box" key={p.id}>
+          <div className="fila">
+            <span><b>{p.nombre}</b> <span className="sub">{p.rol}{!p.activo && ' · desactivado'}</span></span>
+            {p.rol === 'vendedor' && (
+              <button className="btn sm" onClick={() => alternar(p)}>{p.activo ? 'Desactivar' : 'Activar'}</button>
+            )}
+          </div>
+        </div>
+      ))}
+    </main>
   )
 }
 
@@ -219,15 +329,23 @@ function PanelAdmin({ volver }: { volver: () => void }) {
 }
 
 function Cuenta({ session }: { session: Session }) {
-  const [datos, setDatos] = useState<{ estado: Estado | null; admin: boolean } | null>(null)
+  const [datos, setDatos] = useState<{ estado: Estado | null; admin: boolean; invitacion?: string } | null>(null)
+  const [verEquipo, setVerEquipo] = useState(false)
   const [error, setError] = useState('')
   const [panel, setPanel] = useState(false)
 
   const cargar = useCallback(async () => {
     const [e, a] = await Promise.all([db.rpc('mi_estado'), db.rpc('soy_superadmin')])
     const falla = e.error ?? a.error
-    if (falla) setError(falla.message)
-    else setDatos({ estado: (e.data as Estado[])[0] ?? null, admin: a.data === true })
+    if (falla) return setError(falla.message)
+    const estado = (e.data as Estado[])[0] ?? null
+    let invitacion: string | undefined
+    if (!estado) {
+      const i = await db.rpc('mi_invitacion')
+      if (i.error) return setError(i.error.message)
+      invitacion = (i.data as { agencia: string }[])[0]?.agencia
+    }
+    setDatos({ estado, admin: a.data === true, invitacion })
   }, [])
 
   useEffect(() => { void cargar() }, [cargar])
@@ -244,10 +362,20 @@ function Cuenta({ session }: { session: Session }) {
   if (!datos) return <p className="centro sub">Cargando…</p>
   if (panel && datos.admin) return <PanelAdmin volver={() => { setPanel(false); void cargar() }} />
 
-  const { estado, admin } = datos
+  const { estado, admin, invitacion } = datos
+  if (verEquipo) return <Equipo volver={() => setVerEquipo(false)} />
   const botonAdmin = admin && <button className="btn" onClick={() => setPanel(true)}>Panel de superadmin</button>
 
   if (!estado) {
+    if (invitacion) return <Sumarse session={session} agencia={invitacion} listo={cargar} />
+    if (invitado && !admin) {
+      return (
+        <Tarjeta titulo="No encontramos tu invitación">
+          <p>Pedile al gerente que te invite con el email <b>{session.user.email}</b> y recargá la página.</p>
+          <button className="link" onClick={salir}>Salir</button>
+        </Tarjeta>
+      )
+    }
     return admin
       ? <Tarjeta titulo="Superadmin">{botonAdmin}<button className="link" onClick={salir}>Salir</button></Tarjeta>
       : <CrearAgencia session={session} listo={cargar} />
@@ -261,6 +389,7 @@ function Cuenta({ session }: { session: Session }) {
         <div className="notice">Tu prueba gratis dura hasta el {fecha(estado.vence_en)}.</div>
       )}
       <p className="sub">Pronto vas a ver acá tus leads para hoy.</p>
+      {estado.rol === 'gerente' && <button className="btn p" onClick={() => setVerEquipo(true)}>Mi equipo</button>}
       {botonAdmin}
       <button className="link" onClick={salir}>Salir</button>
     </Tarjeta>
