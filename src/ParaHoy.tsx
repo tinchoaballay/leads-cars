@@ -4,6 +4,9 @@ import NuevoLead from './NuevoLead'
 import Registrar from './Registrar'
 import Ficha from './Ficha'
 import ListaLeads, { type LeadLista } from './ListaLeads'
+import Resumen from './Resumen'
+import PuntosScore from './ConfigScore'
+import type { LeadResumen } from './dominio/resumen'
 import { fechaHora, TEMPERATURA } from './textos'
 import { numeroWhatsApp } from './dominio/telefono'
 import { paraHoy, proximaTarea, type Motivo } from './dominio/paraHoy'
@@ -23,12 +26,14 @@ type Fila = {
   origen: string
   forma_pago: string | null
   motivo_perdida: string | null
+  creado_en: string
+  primer_contacto_en: string | null
   clientes: { nombre: string; telefono: string }
   tareas: { id: string; tipo: string; vence_en: string; estado: 'pendiente' | 'completada' | 'cancelada' }[]
   eventos_score: { senal: Senal }[]
 }
 
-type LeadPantalla = LeadLista
+type LeadPantalla = LeadLista & LeadResumen
 
 const CREDITO: Partial<Record<Credito, string>> = {
   porevaluar: 'Crédito por evaluar', financiera: 'Crédito: financiera', propio: 'Crédito: propio', no: 'No califica a crédito',
@@ -57,7 +62,7 @@ async function traer() {
   // La base ya filtra: el vendedor recibe solo sus leads y el gerente, los de su agencia.
   const [leads, config, perfiles] = await Promise.all([
     db.from('leads')
-      .select('id,etapa,credito,temperatura_manual,ultima_interaccion,marca,modelo,anio,vendedor_id,origen,forma_pago,motivo_perdida,clientes(nombre,telefono),tareas(id,tipo,vence_en,estado),eventos_score(senal)')
+      .select('id,etapa,credito,temperatura_manual,ultima_interaccion,marca,modelo,anio,vendedor_id,origen,forma_pago,motivo_perdida,creado_en,primer_contacto_en,clientes(nombre,telefono),tareas(id,tipo,vence_en,estado),eventos_score(senal)')
       .order('creado_en', { ascending: false }),
     db.from('config_score').select('*').single(),
     db.from('perfiles').select('id,nombre'),
@@ -81,6 +86,8 @@ async function traer() {
       telefono: f.clientes.telefono.replace(/\D/g, ''),
       auto: [f.marca, f.modelo, f.anio].filter(Boolean).join(' ') || 'Sin vehículo',
       vendedorId: f.vendedor_id,
+      creado_en: new Date(f.creado_en),
+      primer_contacto_en: f.primer_contacto_en ? new Date(f.primer_contacto_en) : null,
       origen: f.origen,
       formaPago: f.forma_pago,
       motivoPerdida: f.motivo_perdida,
@@ -94,7 +101,7 @@ export default function ParaHoy({ esGerente }: { esGerente: boolean }) {
   const [error, setError] = useState('')
   const [cargando, setCargando] = useState(false)
   const [mensaje, setMensaje] = useState('')
-  const [vista, setVista] = useState<'hoy' | 'leads'>('hoy')
+  const [vista, setVista] = useState<'hoy' | 'leads' | 'resumen' | 'score'>('hoy')
   const [ficha, setFicha] = useState<string | null>(null)
   const [registrando, setRegistrando] = useState<LeadPantalla | null>(null)
 
@@ -122,12 +129,18 @@ export default function ParaHoy({ esGerente }: { esGerente: boolean }) {
   return (
     <>
       <nav className="pestanas" aria-label="Secciones">
-        {([['hoy', 'Para hoy'], ['leads', 'Leads']] as const).map(([v, n]) => (
+        {([['hoy', 'Para hoy'], ['leads', 'Leads'], ['resumen', 'Resumen'], ['score', 'Score']] as const)
+          .filter(([v]) => v !== 'score' || esGerente)
+          .map(([v, n]) => (
           <button key={v} type="button" aria-current={vista === v ? 'page' : undefined} onClick={() => { setMensaje(''); setVista(v) }}>{n}</button>
         ))}
       </nav>
       {mensaje && <div className="notice" role="status">{mensaje}</div>}
-      {vista === 'leads' ? (
+      {vista === 'resumen' ? (
+        <Resumen leads={datos.leads} config={datos.config} esGerente={esGerente} />
+      ) : vista === 'score' ? (
+        <PuntosScore config={datos.config} guardado={cargar} />
+      ) : vista === 'leads' ? (
         <ListaLeads leads={datos.leads} config={datos.config} esGerente={esGerente} abrir={(id) => { setMensaje(''); setFicha(id) }} />
       ) : (<>
       <div>

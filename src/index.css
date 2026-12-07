@@ -64,3 +64,14 @@ details .f{margin-top:8px}
 .pagina>button.box.datos{flex:none}
 .pagina>input[type=search]{background:var(--surface)}
 .pagina:has(.tablero){max-width:1200px}
+.pagina>.box{max-width:none;flex:none}
+.pestanas{overflow-x:auto}.pestanas button{white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column}
+.kpi b{font-size:26px}.alerta{color:var(--bad)}
+.barra-dato{display:grid;grid-template-columns:130px 1fr 32px;gap:8px;align-items:center;font-size:13px}
+.barra-dato i{display:block;height:10px;border-radius:5px;background:var(--accent)}
+.barra-dato b{text-align:right}
+.tabla{overflow-x:auto}.tabla table{border-collapse:collapse;width:100%}
+.tabla th,.tabla td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.linea .numero{width:84px;flex:none}label.linea{flex-direction:row;color:var(--ink);font-weight:400}
