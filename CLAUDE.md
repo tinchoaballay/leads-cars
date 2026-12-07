@@ -60,7 +60,7 @@ Hay que portarlo, no reinventarlo. Ante duda, se hace lo que hace el prototipo.
 - [x] 6. Nuevo lead con detección de duplicados
 - [x] 7. Hoja "Registrar qué pasó" (actividad, score, próxima tarea)
 - [x] 8. Ficha del lead (etapa, crédito, auto, temperatura manual, tareas, historial)
-- [ ] 9. Lista y tablero de leads con filtros
+- [x] 9. Lista y tablero de leads con filtros
 - [ ] 10. Resumen y configuración del score (gerente)
 - [ ] 11. Importar leads desde CSV
 - [ ] 12. Email diario con "Para hoy" (opcional)
@@ -68,9 +68,9 @@ Hay que portarlo, no reinventarlo. Ante duda, se hace lo que hace el prototipo.
 - [ ] 14. Piloto con la primera agencia
 
 ## Estado actual
-Paso en curso: 9 (lista y tablero de leads con filtros)
-Último commit: feat: ficha del lead
-Pendiente inmediato: lista y tablero por etapas con filtros (reemplaza "Otros leads" al final de "Para hoy")
+Paso en curso: 10 (resumen y configuración del score)
+Último commit: feat: lista y tablero de leads con filtros
+Pendiente inmediato: pestaña Resumen y pantalla para que el gerente edite config_score
 Pendiente antes de que se registre gente de afuera: SMTP propio para los emails de Supabase
 
 ## Decisiones tomadas
