@@ -55,7 +55,7 @@ Hay que portarlo, no reinventarlo. Ante duda, se hace lo que hace el prototipo.
 - [x] 1. Proyecto React + Vite + TS, base limpia y primer deploy en Vercel
 - [x] 2. Esquema de base de datos en Supabase (agencias, usuarios, clientes, leads, tareas, actividades, eventos) y reglas RLS
 - [x] 3. Login y roles; el gerente invita vendedores
-- [ ] 4. Portar lógica de negocio (score, temperatura, etapas) a módulos con tests
+- [x] 4. Portar lógica de negocio (score, temperatura, etapas) a módulos con tests
 - [ ] 5. Pantalla "Para hoy"
 - [ ] 6. Nuevo lead con detección de duplicados
 - [ ] 7. Hoja "Registrar qué pasó" (actividad, score, próxima tarea)
@@ -68,9 +68,9 @@ Hay que portarlo, no reinventarlo. Ante duda, se hace lo que hace el prototipo.
 - [ ] 14. Piloto con la primera agencia
 
 ## Estado actual
-Paso en curso: 4 (lógica de negocio con tests)
-Último commit: feat: limite de vendedores por agencia
-Pendiente inmediato: portar score, temperatura y etapas desde el prototipo
+Paso en curso: 5 (pantalla "Para hoy")
+Último commit: feat: logica de score, temperatura y etapas con tests
+Pendiente inmediato: mostrar "Para hoy" con los datos de Supabase usando src/dominio
 Pendiente antes de que se registre gente de afuera: SMTP propio para los emails de Supabase
 
 ## Decisiones tomadas
