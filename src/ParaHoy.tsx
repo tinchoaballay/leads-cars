@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import NuevoLead from './NuevoLead'
+import { numeroWhatsApp } from './dominio/telefono'
 import { paraHoy, proximaTarea, type Motivo } from './dominio/paraHoy'
 import { calcularScore, temperatura } from './dominio/score'
 import { ETAPAS, type ConfigScore, type Credito, type Etapa, type Lead, type Senal, type Temperatura } from './dominio/tipos'
@@ -82,6 +84,8 @@ async function traer() {
 export default function ParaHoy({ esGerente }: { esGerente: boolean }) {
   const [datos, setDatos] = useState<Awaited<ReturnType<typeof traer>> | null>(null)
   const [error, setError] = useState('')
+  const [cargando, setCargando] = useState(false)
+  const [mensaje, setMensaje] = useState('')
 
   const cargar = useCallback(() => {
     traer()
@@ -112,6 +116,7 @@ export default function ParaHoy({ esGerente }: { esGerente: boolean }) {
           {filas.length ? `${filas.length} lead${filas.length > 1 ? 's' : ''} para atender, el más urgente primero` : 'Estás al día'}
         </p>
       </div>
+      {mensaje && <div className="notice" role="status">{mensaje}</div>}
       {!filas.length && <div className="box"><p className="sub">No tenés nada pendiente por ahora.</p></div>}
       {filas.map(({ lead, motivo }) => {
         const temp = temperatura(lead, datos.config)
@@ -126,13 +131,18 @@ export default function ParaHoy({ esGerente }: { esGerente: boolean }) {
               <div className={`tag ${clase}`}>{texto}</div>
             </div>
             <div className="acciones">
-              <a className="btn" href={`https://wa.me/${lead.telefono}`} target="_blank" rel="noopener">WhatsApp</a>
+              <a className="btn" href={`https://wa.me/${numeroWhatsApp(lead.telefono)}`} target="_blank" rel="noopener">WhatsApp</a>
               <a className="btn" href={`tel:${lead.telefono}`}>Llamar</a>
             </div>
           </div>
         )
       })}
       {despues > 0 && <p className="sub">{despues} lead{despues > 1 ? 's' : ''} más con tarea para otro día.</p>}
+      <button className="btn p flotante" onClick={() => { setMensaje(''); setCargando(true) }}>+ Nuevo lead</button>
+      {cargando && (
+        <NuevoLead esGerente={esGerente} cerrar={() => setCargando(false)}
+          guardado={(m) => { setCargando(false); setMensaje(m); cargar() }} />
+      )}
     </>
   )
 }
