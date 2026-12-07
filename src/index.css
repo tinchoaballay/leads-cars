@@ -50,3 +50,8 @@ summary{cursor:pointer;margin-bottom:8px}
 .pick:disabled{opacity:.5;cursor:default}
 .titulo{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
 .hoja>*{flex-shrink:0}
+button.datos{font:inherit;color:inherit;text-align:left;background:none;border:0;padding:0;cursor:pointer;flex:1;align-items:flex-start}
+button.box.datos{background:var(--surface);border:1px solid var(--line);padding:12px;gap:2px;max-width:none}
+.linea{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.evento{border-left:2px solid var(--line);padding-left:10px;margin-bottom:8px;font-size:14px}
+details .f{margin-top:8px}

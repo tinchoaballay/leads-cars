@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import NuevoLead from './NuevoLead'
 import Registrar from './Registrar'
+import Ficha from './Ficha'
+import { fechaHora, TEMPERATURA } from './textos'
 import { numeroWhatsApp } from './dominio/telefono'
 import { paraHoy, proximaTarea, type Motivo } from './dominio/paraHoy'
 import { calcularScore, temperatura } from './dominio/score'
@@ -24,13 +26,10 @@ type Fila = {
 
 type LeadPantalla = Lead & { id: string; cliente: string; telefono: string; auto: string; vendedor: string }
 
-const TEMPERATURA: Record<Temperatura, string> = { frio: 'Frío', tibio: 'Tibio', caliente: 'Caliente' }
 const CREDITO: Partial<Record<Credito, string>> = {
   porevaluar: 'Crédito por evaluar', financiera: 'Crédito: financiera', propio: 'Crédito: propio', no: 'No califica a crédito',
 }
 const hora = (d: Date) => d.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })
-const fechaHora = (d: Date) => d.toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
-
 function hace(desde: Date) {
   const horas = Math.round((Date.now() - desde.getTime()) / 3600e3)
   return horas < 48 ? `hace ${horas} h` : `hace ${Math.floor(horas / 24)} d`
@@ -55,7 +54,7 @@ async function traer() {
   const [leads, config, perfiles] = await Promise.all([
     db.from('leads')
       .select('id,etapa,credito,temperatura_manual,ultima_interaccion,marca,modelo,anio,vendedor_id,clientes(nombre,telefono),tareas(id,tipo,vence_en,estado),eventos_score(senal)')
-      .not('etapa', 'in', '(ganado,perdido)'),
+      .order('creado_en', { ascending: false }),
     db.from('config_score').select('*').single(),
     db.from('perfiles').select('id,nombre'),
   ])
@@ -87,6 +86,7 @@ export default function ParaHoy({ esGerente }: { esGerente: boolean }) {
   const [error, setError] = useState('')
   const [cargando, setCargando] = useState(false)
   const [mensaje, setMensaje] = useState('')
+  const [ficha, setFicha] = useState<string | null>(null)
   const [registrando, setRegistrando] = useState<LeadPantalla | null>(null)
 
   const cargar = useCallback(() => {
@@ -108,7 +108,8 @@ export default function ParaHoy({ esGerente }: { esGerente: boolean }) {
   if (!datos) return <p className="sub">Cargando…</p>
 
   const filas = paraHoy(datos.leads, datos.config)
-  const despues = datos.leads.length - filas.length
+  const enLaLista = new Set(filas.map((f) => f.lead.id))
+  const otros = datos.leads.filter((l) => !enLaLista.has(l.id))
 
   return (
     <>
@@ -125,13 +126,13 @@ export default function ParaHoy({ esGerente }: { esGerente: boolean }) {
         const { texto, clase } = etiqueta(motivo, lead)
         return (
           <div className="box item" key={lead.id}>
-            <div className="datos">
+            <button type="button" className="datos" onClick={() => { setMensaje(''); setFicha(lead.id) }}>
               <div><b>{lead.cliente}</b> <span className={`pill t-${temp}`}>{TEMPERATURA[temp]} {calcularScore(lead, datos.config).score}</span></div>
               <div className="sub">
                 {[lead.auto, ETAPAS.find(([k]) => k === lead.etapa)![1], lead.credito && CREDITO[lead.credito], esGerente && lead.vendedor].filter(Boolean).join(' · ')}
               </div>
               <div className={`tag ${clase}`}>{texto}</div>
-            </div>
+            </button>
             <div className="acciones">
               <button className="btn p" onClick={() => { setMensaje(''); setRegistrando(lead) }}>Registrar</button>
               <a className="btn" href={`https://wa.me/${numeroWhatsApp(lead.telefono)}`} target="_blank" rel="noopener">WhatsApp</a>
@@ -140,7 +141,20 @@ export default function ParaHoy({ esGerente }: { esGerente: boolean }) {
           </div>
         )
       })}
-      {despues > 0 && <p className="sub">{despues} lead{despues > 1 ? 's' : ''} más con tarea para otro día.</p>}
+      {otros.length > 0 && (
+        <details>
+          <summary>Otros leads ({otros.length}): para otro día y cerrados</summary>
+          <div className="f">
+            {otros.map((l) => (
+              <button type="button" className="box datos" key={l.id} onClick={() => { setMensaje(''); setFicha(l.id) }}>
+                <b>{l.cliente}</b>
+                <span className="sub">{l.auto} · {ETAPAS.find(([k]) => k === l.etapa)![1]}</span>
+              </button>
+            ))}
+          </div>
+        </details>
+      )}
+      {ficha && <Ficha id={ficha} cerrar={() => { setFicha(null); cargar() }} />}
       <button className="btn p flotante" onClick={() => { setMensaje(''); setCargando(true) }}>+ Nuevo lead</button>
       {registrando && (
         <Registrar lead={registrando} config={datos.config} cerrar={() => setRegistrando(null)}

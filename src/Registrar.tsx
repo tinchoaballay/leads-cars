@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { supabase } from './supabase'
+import { CREDITOS, MOTIVOS } from './textos'
 import { proximaTarea } from './dominio/paraHoy'
 import { aplicarRegistro, cambiarEtapa, tipoDeTarea, type Marca } from './dominio/registrar'
 import { calcularScore } from './dominio/score'
@@ -11,14 +12,9 @@ const FRASES: [Marca, string][] = [
   ['oferta', 'Hizo una oferta'], ['pospuso', 'Lo pospone'], ['descarto', 'Descartó el auto'], ['yacompro', 'Ya compró'],
 ]
 const NOMBRE = Object.fromEntries([['contacto', 'Hablamos'], ['noresp', 'No respondió'], ...FRASES]) as Record<Marca, string>
-const CREDITOS: [Credito, string][] = [
-  ['noneeds', 'No necesita'], ['porevaluar', 'Por evaluar'], ['financiera', 'Parece calificar · financiera'],
-  ['propio', 'Parece calificar · crédito propio'], ['no', 'No califica'],
-]
 type Cuando = 'h3' | 'manana' | 'd3' | 'sem' | 'otra' | 'ninguna'
 type Resultado = 'reservado' | 'ganado' | 'perdido'
 const RESULTADOS: [Resultado, string][] = [['reservado', 'Señó / reservó'], ['ganado', 'Venta concretada ✅'], ['perdido', 'No compra']]
-const MOTIVOS = ['Precio', 'Compró en otro lado', 'Sin financiación', 'No responde', 'Ya compró', 'Otro']
 const CUANDO: [Cuando, string][] = [['h3', 'En 3 horas'], ['manana', 'Mañana'], ['d3', 'En 3 días'], ['sem', 'En 1 semana'], ['otra', 'Otra fecha']]
 
 function alas10(dias: number) {
