@@ -2,6 +2,7 @@ import { numeros, type LeadResumen } from './dominio/resumen'
 import { estaAbierto } from './dominio/score'
 import { ETAPAS, type ConfigScore } from './dominio/tipos'
 import type { LeadLista } from './ListaLeads'
+import DescargarReporte from './DescargarReporte'
 
 function Barras({ titulo, filas }: { titulo: string; filas: [string, number][] }) {
   const maximo = Math.max(1, ...filas.map(([, v]) => v))
@@ -19,7 +20,8 @@ function Barras({ titulo, filas }: { titulo: string; filas: [string, number][] }
   )
 }
 
-export default function Resumen({ leads, config, esGerente }: {
+export default function Resumen({ leads, config, esGerente, agencia }: {
+  agencia: string
   leads: (LeadLista & LeadResumen)[]
   config: ConfigScore
   esGerente: boolean
@@ -47,6 +49,7 @@ export default function Resumen({ leads, config, esGerente }: {
         <h1>Resumen</h1>
         <p className="sub">{esGerente ? 'Equipo completo' : 'Tus números'}</p>
       </div>
+      {esGerente && <DescargarReporte agencia={agencia} />}
       <div className="kpis">
         {tarjetas.map(([valor, nombre, alerta]) => (
           <div className="kpi" key={nombre}><b className={alerta ? 'alerta' : ''}>{valor}</b><span className="sub">{nombre}</span></div>

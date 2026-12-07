@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import { todo } from './todo'
 import NuevoLead from './NuevoLead'
 import Registrar from './Registrar'
 import Ficha from './Ficha'
@@ -60,18 +61,18 @@ function etiqueta(motivo: Motivo, lead: LeadPantalla): { texto: string; clase: s
 async function traer() {
   const db = supabase!
   // La base ya filtra: el vendedor recibe solo sus leads y el gerente, los de su agencia.
-  const [leads, config, perfiles] = await Promise.all([
-    db.from('leads')
+  const [filas, config, perfiles] = await Promise.all([
+    todo<Fila>((desde, hasta) => db.from('leads')
       .select('id,etapa,credito,temperatura_manual,ultima_interaccion,marca,modelo,anio,vendedor_id,origen,forma_pago,motivo_perdida,creado_en,primer_contacto_en,clientes(nombre,telefono),tareas(id,tipo,vence_en,estado),eventos_score(senal)')
-      .order('creado_en', { ascending: false }),
+      .order('creado_en', { ascending: false }).order('id')
+      .range(desde, hasta) as unknown as PromiseLike<{ data: Fila[] | null; error: { message: string } | null }>),
     db.from('config_score').select('*').single(),
     db.from('perfiles').select('id,nombre'),
   ])
-  const error = leads.error ?? config.error ?? perfiles.error
+  const error = config.error ?? perfiles.error
   if (error) throw new Error(error.message)
 
   const nombres = new Map(perfiles.data!.map((p) => [p.id, p.nombre as string]))
-  const filas = leads.data as unknown as Fila[]
   return {
     config: config.data as ConfigScore,
     leads: filas.map((f): LeadPantalla => ({
@@ -96,7 +97,7 @@ async function traer() {
   }
 }
 
-export default function ParaHoy({ esGerente }: { esGerente: boolean }) {
+export default function ParaHoy({ esGerente, agencia }: { esGerente: boolean; agencia: string }) {
   const [datos, setDatos] = useState<Awaited<ReturnType<typeof traer>> | null>(null)
   const [error, setError] = useState('')
   const [cargando, setCargando] = useState(false)
@@ -137,7 +138,7 @@ export default function ParaHoy({ esGerente }: { esGerente: boolean }) {
       </nav>
       {mensaje && <div className="notice" role="status">{mensaje}</div>}
       {vista === 'resumen' ? (
-        <Resumen leads={datos.leads} config={datos.config} esGerente={esGerente} />
+        <Resumen agencia={agencia} leads={datos.leads} config={datos.config} esGerente={esGerente} />
       ) : vista === 'score' ? (
         <PuntosScore config={datos.config} guardado={cargar} />
       ) : vista === 'leads' ? (

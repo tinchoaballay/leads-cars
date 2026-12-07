@@ -418,7 +418,7 @@ function Cuenta({ session }: { session: Session }) {
       {estado.estado === 'prueba' && estado.vence_en && (
         <div className="notice">Tu prueba gratis dura hasta el {fecha(estado.vence_en)}.</div>
       )}
-      <ParaHoy esGerente={estado.rol === 'gerente'} />
+      <ParaHoy esGerente={estado.rol === 'gerente'} agencia={estado.agencia} />
     </main>
   )
 }
