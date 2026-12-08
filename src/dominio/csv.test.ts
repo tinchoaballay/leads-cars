@@ -1,6 +1,10 @@
 
 import { describe, expect, it } from 'vitest'
-import { leerCSV } from './csv'
+import {
+  agruparConsultasCSV,
+  leerCSV,
+  mapearConsultasCSV,
+} from './csv'
 
 describe('lector CSV', () => {
   it('reconoce encabezados aunque tengan acentos y mayúsculas', () => {
@@ -33,14 +37,93 @@ describe('lector CSV', () => {
     expect(resultado.filas).toHaveLength(2)
   })
 
-  it('avisa si faltan nombre o teléfono', () => {
+  it('advierte si faltan sugerencias para nombre o teléfono', () => {
     const resultado = leerCSV('Marca,Modelo\nFiat,Cronos')
 
-    expect(resultado.errores).toContain(
-      'No pudimos identificar la columna del nombre.',
+    expect(resultado.advertencias).toHaveLength(2)
+    expect(resultado.errores).toHaveLength(0)
+  })
+})
+
+describe('mapeo de consultas CSV', () => {
+  it('mapea los datos usando las columnas seleccionadas', () => {
+    const resultado = leerCSV(
+      'Cliente;Celular;Marca;Modelo;Año;Tiene usado\nJuan;3815550100;Fiat;Cronos;2020;Sí',
     )
-    expect(resultado.errores).toContain(
-      'No pudimos identificar la columna del teléfono.',
+
+    const mapeo = mapearConsultasCSV(resultado, resultado.sugerencias)
+
+    expect(mapeo.errores).toHaveLength(0)
+    expect(mapeo.consultas).toHaveLength(1)
+
+    expect(mapeo.consultas[0]).toMatchObject({
+      nombre: 'Juan',
+      telefonoNormalizado: '3815550100',
+      marca: 'Fiat',
+      modelo: 'Cronos',
+      anio: '2020',
+      usado: true,
+    })
+  })
+
+  it('permite asignar columnas manualmente', () => {
+    const resultado = leerCSV(
+      'Columna A;Columna B\nJuan;3815550100',
     )
+
+    const mapeo = mapearConsultasCSV(resultado, {
+      nombre: 0,
+      telefono: 1,
+    })
+
+    expect(mapeo.consultas).toHaveLength(1)
+    expect(mapeo.consultas[0].nombre).toBe('Juan')
+  })
+
+  it('rechaza filas sin nombre o teléfono válido', () => {
+    const resultado = leerCSV(
+      'Nombre,Teléfono\n,3815550100\nJuan,123',
+    )
+
+    const mapeo = mapearConsultasCSV(resultado, resultado.sugerencias)
+
+    expect(mapeo.consultas).toHaveLength(0)
+    expect(mapeo.errores).toHaveLength(2)
+  })
+
+  it('rechaza un año fuera del rango permitido', () => {
+    const resultado = leerCSV(
+      'Nombre,Teléfono,Año\nJuan,3815550100,3000',
+    )
+
+    const mapeo = mapearConsultasCSV(resultado, resultado.sugerencias)
+
+    expect(mapeo.consultas).toHaveLength(0)
+    expect(mapeo.errores[0].mensaje).toContain('1886 y 2035')
+  })
+})
+
+describe('agrupación de consultas CSV', () => {
+  it('agrupa teléfonos iguales escritos con formatos distintos', () => {
+    const resultado = leerCSV(
+      'Nombre,Teléfono\nJuan,3815550100\nJuan,0381 15-555-0100\nJuan,+54 9 381 555-0100',
+    )
+
+    const mapeo = mapearConsultasCSV(resultado, resultado.sugerencias)
+    const grupos = agruparConsultasCSV(mapeo.consultas)
+
+    expect(grupos).toHaveLength(1)
+    expect(grupos[0].consultas).toHaveLength(3)
+  })
+
+  it('mantiene separados los teléfonos diferentes', () => {
+    const resultado = leerCSV(
+      'Nombre,Teléfono\nJuan,3815550100\nMaría,3815550200',
+    )
+
+    const mapeo = mapearConsultasCSV(resultado, resultado.sugerencias)
+    const grupos = agruparConsultasCSV(mapeo.consultas)
+
+    expect(grupos).toHaveLength(2)
   })
 })

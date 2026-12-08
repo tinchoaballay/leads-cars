@@ -1,5 +1,6 @@
 
 import Papa from 'papaparse'
+import { normalizarTelefono } from './telefono'
 
 export const CAMPOS_CSV = [
   'nombre',
@@ -17,19 +18,67 @@ export const CAMPOS_CSV = [
 
 export type CampoCSV = (typeof CAMPOS_CSV)[number]
 
+export type MapeoCSV = Partial<Record<CampoCSV, number | null>>
+
 export type ResultadoCSV = {
   encabezados: string[]
   filas: string[][]
   sugerencias: Partial<Record<CampoCSV, number>>
   errores: string[]
+  advertencias: string[]
+}
+
+export type ConsultaCSV = {
+  fila: number
+  nombre: string
+  telefono: string
+  telefonoNormalizado: string
+  marca: string
+  modelo: string
+  anio: string
+  origen: string
+  presupuesto: string
+  forma_pago: string
+  email: string
+  usado: boolean
+  nota: string
+}
+
+export type ErrorFilaCSV = {
+  fila: number
+  mensaje: string
+}
+
+export type ResultadoMapeoCSV = {
+  consultas: ConsultaCSV[]
+  errores: ErrorFilaCSV[]
+}
+
+export type GrupoCSV = {
+  clave: string
+  consultas: ConsultaCSV[]
 }
 
 const ALIAS: Record<CampoCSV, string[]> = {
-  nombre: ['nombre', 'cliente', 'contacto', 'nombre completo'],
-  telefono: ['telefono', 'celular', 'whatsapp', 'movil', 'telefono contacto', 'numero'],
+  nombre: [
+    'nombre',
+    'cliente',
+    'contacto',
+    'nombre completo',
+    'titular',
+  ],
+  telefono: [
+    'telefono',
+    'celular',
+    'whatsapp',
+    'movil',
+    'telefono contacto',
+    'numero',
+    'numero de telefono',
+  ],
   marca: ['marca', 'fabricante'],
   modelo: ['modelo', 'vehiculo', 'auto'],
-  anio: ['anio', 'ano', 'año modelo', 'modelo año'],
+  anio: ['anio', 'ano', 'año modelo', 'modelo año', 'year'],
   origen: ['origen', 'procedencia', 'fuente', 'canal'],
   presupuesto: ['presupuesto', 'precio estimado', 'monto'],
   forma_pago: ['forma de pago', 'forma pago', 'pago'],
@@ -50,6 +99,7 @@ function normalizarEncabezado(valor: string): string {
 
 export function leerCSV(texto: string): ResultadoCSV {
   const errores: string[] = []
+  const advertencias: string[] = []
 
   const resultado = Papa.parse<string[]>(texto, {
     header: false,
@@ -58,7 +108,7 @@ export function leerCSV(texto: string): ResultadoCSV {
   })
 
   if (resultado.errors.length > 0) {
-    errores.push(...resultado.errors.map((e) => e.message))
+    errores.push(...resultado.errors.map((error) => error.message))
   }
 
   const datos = resultado.data
@@ -69,17 +119,19 @@ export function leerCSV(texto: string): ResultadoCSV {
       filas: [],
       sugerencias: {},
       errores: [...errores, 'El archivo no contiene filas para importar.'],
+      advertencias,
     }
   }
 
-  const encabezados = datos[0].map((v) => v.trim())
+  const encabezados = datos[0].map((valor) => valor.trim())
 
-  if (encabezados.every((v) => !v)) {
+  if (encabezados.every((valor) => !valor)) {
     return {
       encabezados: [],
       filas: [],
       sugerencias: {},
       errores: [...errores, 'No se encontraron encabezados en el archivo.'],
+      advertencias,
     }
   }
 
@@ -88,6 +140,7 @@ export function leerCSV(texto: string): ResultadoCSV {
   CAMPOS_CSV.forEach((campo) => {
     const indice = encabezados.findIndex((encabezado) => {
       const normalizado = normalizarEncabezado(encabezado)
+
       return ALIAS[campo].some(
         (alias) => normalizarEncabezado(alias) === normalizado,
       )
@@ -106,11 +159,15 @@ export function leerCSV(texto: string): ResultadoCSV {
     )
 
   if (sugerencias.nombre === undefined) {
-    errores.push('No pudimos identificar la columna del nombre.')
+    advertencias.push(
+      'No pudimos identificar la columna del nombre. Seleccionala manualmente.',
+    )
   }
 
   if (sugerencias.telefono === undefined) {
-    errores.push('No pudimos identificar la columna del teléfono.')
+    advertencias.push(
+      'No pudimos identificar la columna del teléfono. Seleccionala manualmente.',
+    )
   }
 
   return {
@@ -118,5 +175,140 @@ export function leerCSV(texto: string): ResultadoCSV {
     filas,
     sugerencias,
     errores,
+    advertencias,
   }
+}
+
+function interpretarUsado(valor: string): boolean {
+  const normalizado = normalizarEncabezado(valor)
+
+  return ['si', 'sí', 'true', '1', 'yes', 'x'].includes(normalizado)
+}
+
+export function mapearConsultasCSV(
+  resultado: ResultadoCSV,
+  mapeo: MapeoCSV,
+): ResultadoMapeoCSV {
+  const consultas: ConsultaCSV[] = []
+  const errores: ErrorFilaCSV[] = []
+
+  const indiceNombre = mapeo.nombre
+  const indiceTelefono = mapeo.telefono
+
+  if (indiceNombre === undefined || indiceNombre === null) {
+    errores.push({
+      fila: 0,
+      mensaje: 'Seleccioná la columna correspondiente al nombre.',
+    })
+  }
+
+  if (indiceTelefono === undefined || indiceTelefono === null) {
+    errores.push({
+      fila: 0,
+      mensaje: 'Seleccioná la columna correspondiente al teléfono.',
+    })
+  }
+
+  if (
+    indiceNombre === undefined ||
+    indiceNombre === null ||
+    indiceTelefono === undefined ||
+    indiceTelefono === null
+  ) {
+    return { consultas, errores }
+  }
+
+  resultado.filas.forEach((fila, indiceFila) => {
+    const obtener = (campo: CampoCSV): string => {
+      const indice = mapeo[campo]
+
+      if (indice === undefined || indice === null) {
+        return ''
+      }
+
+      return fila[indice] ?? ''
+    }
+
+    const nombre = obtener('nombre')
+    const telefono = obtener('telefono')
+    const telefonoNormalizado = normalizarTelefono(telefono)
+    const digitosTelefono = telefonoNormalizado.replace(/\D/g, '')
+
+    const numeroFila = indiceFila + 2
+
+    if (!nombre.trim()) {
+      errores.push({
+        fila: numeroFila,
+        mensaje: 'Falta el nombre del cliente.',
+      })
+      return
+    }
+
+    if (digitosTelefono.length < 7 || digitosTelefono.length > 15) {
+      errores.push({
+        fila: numeroFila,
+        mensaje: 'El teléfono está vacío o no parece válido.',
+      })
+      return
+    }
+
+    const anio = obtener('anio')
+
+    if (anio) {
+      const numeroAnio = Number(anio)
+
+      if (
+        !Number.isInteger(numeroAnio) ||
+        numeroAnio < 1886 ||
+        numeroAnio > 2035
+      ) {
+        errores.push({
+          fila: numeroFila,
+          mensaje: 'El año debe ser un número entre 1886 y 2035.',
+        })
+        return
+      }
+    }
+
+    consultas.push({
+      fila: numeroFila,
+      nombre: nombre.trim(),
+      telefono: telefono.trim(),
+      telefonoNormalizado,
+      marca: obtener('marca'),
+      modelo: obtener('modelo'),
+      anio,
+      origen: obtener('origen') || 'Otro',
+      presupuesto: obtener('presupuesto'),
+      forma_pago: obtener('forma_pago'),
+      email: obtener('email'),
+      usado: interpretarUsado(obtener('usado')),
+      nota: obtener('nota'),
+    })
+  })
+
+  return { consultas, errores }
+}
+
+export function agruparConsultasCSV(
+  consultas: ConsultaCSV[],
+): GrupoCSV[] {
+  const grupos = new Map<string, ConsultaCSV[]>()
+
+  consultas.forEach((consulta) => {
+    const clave = consulta.telefonoNormalizado
+
+    const grupoExistente = grupos.get(clave)
+
+    if (grupoExistente) {
+      grupoExistente.push(consulta)
+    } else {
+      grupos.set(clave, [consulta])
+    }
+  })
+
+  return Array.from(grupos.entries()).map(([clave, consultasGrupo]) => ({
+    clave,
+    consultas: consultasGrupo,
+  }))
 }
