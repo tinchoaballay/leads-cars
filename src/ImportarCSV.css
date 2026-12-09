@@ -42,8 +42,8 @@
 }
 
 .importador-pasos span.activo {
-  background: var(--ink, #252525);
-  color: white;
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 .importador-seccion h2 {
@@ -126,7 +126,7 @@
 }
 
 .importador-mapeo label b {
-  color: #c33;
+  color: var(--bad);
 }
 
 .importador-mapeo select,
@@ -137,8 +137,8 @@
   padding: 9px 11px;
   border: 1px solid var(--line, #ddd);
   border-radius: 8px;
-  background: white;
-  color: var(--ink, #222);
+  background: var(--bg);
+  color: var(--ink);
   font: inherit;
 }
 
@@ -168,7 +168,7 @@
   padding: 16px;
   border: 1px solid var(--line, #e2e2e2);
   border-radius: 12px;
-  background: var(--card, white);
+  background: var(--surface);
 }
 
 .importador-grupo-titulo {
@@ -226,22 +226,83 @@
 .importador-opciones {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 15px;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
 }
 
-.importador-opciones label {
-  display: flex;
-  align-items: flex-start;
-  gap: 9px;
+.importador-opciones legend {
+  padding: 0;
+  margin-bottom: 8px;
   font-size: 13px;
-  line-height: 1.4;
-  cursor: pointer;
+  font-weight: 600;
 }
 
-.importador-opciones input {
-  margin-top: 2px;
-  accent-color: var(--ink, #252525);
+/* Cada opción es una tarjeta entera que se puede tocar. */
+.importador-opciones .opcion {
+  position: relative;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  padding: 11px 14px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+
+.importador-opciones .opcion:hover {
+  border-color: var(--muted);
+}
+
+.importador-opciones .opcion:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+
+.importador-opciones .opcion:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.importador-opciones .opcion input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.opcion-marca {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+}
+
+.opcion input:checked + .opcion-marca {
+  border: 6px solid var(--accent);
+}
+
+.opcion-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.opcion-texto strong {
+  font-size: 14px;
+}
+
+.opcion-texto small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
 }
 
 .importador-detalle {
@@ -279,10 +340,10 @@
 .importador-errores {
   margin-top: 16px;
   padding: 13px;
-  border: 1px solid #e6c7c7;
+  border: 1px solid var(--bad);
   border-radius: 8px;
-  background: #fff7f7;
-  color: #8b2929;
+  background: var(--surface);
+  color: var(--bad);
   font-size: 13px;
 }
 

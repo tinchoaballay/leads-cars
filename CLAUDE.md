@@ -70,16 +70,16 @@ Umbrales iniciales: tibio desde 31, caliente desde 66.
 * \[x] 9. Lista y tablero de leads con filtros
 * \[x] 10. Resumen y configuración del score (gerente)
 * \[x] 11a. Reportes en PDF para el gerente (por período)
-* \[ ] 11b. Importar leads desde CSV
+* \[x] 11b. Importar leads desde CSV
 * \[ ] 12. Email diario con "Para hoy" (opcional)
 * \[ ] 13. Analítica de uso, términos y privacidad (Ley 25.326), backups
 * \[ ] 14. Piloto con la primera agencia
 
 ## Estado actual
 
-Paso en curso: 11b (importar leads desde CSV)
-Último commit: feat: reportes en PDF para el gerente
-Pendiente inmediato: importar CSV vinculando teléfonos repetidos (no duplicar clientes)
+Paso en curso: ninguno (11b cerrado, falta unir la rama a `main`)
+Último commit: fix: corregir importador CSV y agregar base anterior
+Pendiente inmediato: decidir el próximo paso (candidato: "Empezar de cero", borrar los datos de prueba, solo gerente)
 Pendiente antes de que se registre gente de afuera: SMTP propio para los emails de Supabase
 
 ## Decisiones tomadas
@@ -99,51 +99,12 @@ Pendiente antes de que se registre gente de afuera: SMTP propio para los emails 
 * 2026-12-07: migración 0007: `editar\_lead`. La ficha (`src/Ficha.tsx`) permite cambiar etapa, auto, crédito, temperatura y tareas, y reabrir leads cerrados. Textos compartidos en `src/textos.ts`.
 * 2026-12-07: reportes en PDF (jsPDF) desde Resumen, solo gerente. Ventas y pérdidas cuentan por fecha de cierre; conversión = ventas / leads nuevos del período. No está en el prototipo: se agregó a pedido.
 * 2026-12-07: las consultas grandes usan `src/todo.ts` para superar el límite de 1.000 filas.
+* 2026-12-09: migración 0008: `leads.importado` y `crear_lead` con `base_anterior`. Importar CSV pregunta si son consultas nuevas o base anterior; la base anterior no crea tarea de primer contacto, no sale en "Para hoy" y no cuenta como ingresada en reportes, tiempo de respuesta ni conversión.
+* 2026-12-09: el importador (`src/ImportarCSV.tsx`, `src/dominio/csv.ts`) lee CSV de Excel en Windows-1252, reconoce orígenes escritos distinto (el resto va a "Otro" y queda en la nota) y acepta años de 1980 a 2035, igual que la base.
 
 ## Cómo retomar en una sesión nueva
 
 1. Abrir la carpeta en VS Code con Claude Code, o pegar este archivo como primer mensaje.
 2. Pedir: "Leé CLAUDE.md, revisá `git log --oneline -10` y decime en qué paso estamos".
-3. Trabajar un paso por vez y cerrarlo con commit y actualización de este archivo. 
-
-
-
-4. \## Pendiente: revisión visual del importador CSV
-5. 
-6. El importador CSV del paso 11b ya está implementado, probado funcionalmente en sus flujos principales y respaldado en GitHub.
-7. 
-8. Commit de referencia:
-9. \- `87f3aa0 feat: completar importador CSV de leads`
-10. 
-11. \### Próxima tarea: revisión visual
-12. 
-13. Antes de realizar el próximo commit, debemos revisar y corregir detalles visuales y de presentación de la interfaz de importación CSV.
-14. 
-15. Prestar especial atención a:
-16. 
-17. 1\. \*\*Formulario de importación:\*\* revisar la distribución de campos, alineación, jerarquía visual, espaciados, botones, mensajes y presentación general de cada etapa.
-18. 2\. \*\*Selector de opciones para procesar consultas:\*\* revisar el componente de selección múltiple excluyente (radio buttons / radio group). Ordenar visualmente las opciones, mejorar su presentación, alineación, separación y claridad.
-19. 3\. \*\*Tarjetas de consultas y clientes:\*\* revisar cómo se muestran los nombres, teléfonos, cantidades de consultas y detalles desplegables.
-20. 4\. \*\*Responsive:\*\* revisar especialmente en 390 px de ancho y también en escritorio.
-21. 5\. \*\*Consistencia visual:\*\* mantener la identidad visual y los criterios de diseño que utiliza el resto del CRM.
-22. 
-23. \### Criterio de trabajo
-24. 
-25. \- No rehacer la lógica del importador si no es necesario.
-26. \- No modificar funcionalidades que ya fueron validadas sin una razón concreta.
-27. \- Separar los ajustes visuales de los cambios funcionales.
-28. \- Revisar cada corrección en el navegador antes de continuar.
-29. \- No realizar el próximo commit hasta terminar esta revisión visual.
-30. 
-31. \### Cierre de la tarea
-32. 
-33. Una vez terminada la revisión:
-34. 1\. Ejecutar `npm test`.
-35. 2\. Ejecutar `npm run build`.
-36. 3\. Revisar el funcionamiento general y el diseño responsive.
-37. 4\. Actualizar el roadmap y la documentación correspondiente.
-38. 5\. Preparar los cambios para un nuevo commit en español.
-39. 
-40. El usuario realiza personalmente las modificaciones, los comandos Git, los commits y los push. No ejecutar ni realizar estas acciones por cuenta propia.
-41. 
-
+3. Trabajar un paso por vez y cerrarlo con commit y actualización de este archivo.
+4. El usuario hace personalmente los comandos Git, los commits y los push. Claude no los ejecuta.

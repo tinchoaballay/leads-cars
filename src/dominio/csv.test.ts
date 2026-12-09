@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   agruparConsultasCSV,
-  leerCSV,
+  decodificarCSV, leerCSV,
   mapearConsultasCSV,
 } from './csv'
 
@@ -99,7 +99,7 @@ describe('mapeo de consultas CSV', () => {
     const mapeo = mapearConsultasCSV(resultado, resultado.sugerencias)
 
     expect(mapeo.consultas).toHaveLength(0)
-    expect(mapeo.errores[0].mensaje).toContain('1886 y 2035')
+    expect(mapeo.errores[0].mensaje).toContain('1980 y 2035')
   })
 })
 
@@ -125,5 +125,16 @@ describe('agrupación de consultas CSV', () => {
     const grupos = agruparConsultasCSV(mapeo.consultas)
 
     expect(grupos).toHaveLength(2)
+  })
+})
+
+describe('archivos de Excel', () => {
+  it('lee tildes en Windows-1252, reconoce el origen y limita el año', () => {
+    const bytes = new Uint8Array(Buffer.from('Nombre;Teléfono;Origen;Año\nJosé Muñoz;3815550101;instagram;2019\nAna;3815550102;Radio;\nLuis;3815550103;;1975\n', 'latin1'))
+    const csv = leerCSV(decodificarCSV(bytes.buffer))
+    const { consultas, errores } = mapearConsultasCSV(csv, csv.sugerencias)
+    expect(consultas[0]).toMatchObject({ nombre: 'José Muñoz', origen: 'Instagram' })
+    expect(consultas[1]).toMatchObject({ origen: 'Otro', nota: 'Origen en el archivo: Radio' })
+    expect(errores).toHaveLength(1)
   })
 })

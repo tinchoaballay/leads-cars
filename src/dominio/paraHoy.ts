@@ -21,7 +21,7 @@ function motivo(lead: Lead, config: ConfigScore, ahora: Date): Motivo | null {
   const horasSinContacto = (ahora.getTime() - lead.ultima_interaccion.getTime()) / 3600e3
   if (temperatura(lead, config, ahora) === 'caliente' && horasSinContacto > 48) return 'caliente'
   if (tarea && tarea.vence_en.toDateString() === ahora.toDateString()) return 'hoy'
-  return tarea ? null : 'sin_tarea'
+  return tarea || lead.sinUrgencia ? null : 'sin_tarea'
 }
 
 export function paraHoy<T extends Lead>(leads: T[], config: ConfigScore, ahora = new Date()) {

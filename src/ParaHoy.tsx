@@ -38,6 +38,7 @@ type Fila = {
   motivo_perdida: string | null
   creado_en: string
   primer_contacto_en: string | null
+  importado: boolean
   clientes: { nombre: string; telefono: string }
   tareas: {
     id: string
@@ -114,7 +115,7 @@ async function traer() {
       db
         .from('leads')
         .select(
-          'id,etapa,credito,temperatura_manual,ultima_interaccion,marca,modelo,anio,vendedor_id,origen,forma_pago,motivo_perdida,creado_en,primer_contacto_en,clientes(nombre,telefono),tareas(id,tipo,vence_en,estado),eventos_score(senal)'
+          'id,etapa,credito,temperatura_manual,ultima_interaccion,marca,modelo,anio,vendedor_id,origen,forma_pago,motivo_perdida,creado_en,primer_contacto_en,importado,clientes(nombre,telefono),tareas(id,tipo,vence_en,estado),eventos_score(senal)'
         )
         .order('creado_en', { ascending: false })
         .order('id')
@@ -159,6 +160,8 @@ async function traer() {
           ? new Date(f.primer_contacto_en)
           : null,
         origen: f.origen,
+        importado: f.importado,
+        sinUrgencia: f.importado && !f.primer_contacto_en,
         formaPago: f.forma_pago,
         motivoPerdida: f.motivo_perdida,
         vendedor: f.vendedor_id

@@ -50,4 +50,6 @@ export type Lead = {
   ultima_interaccion: Date
   senales: Senal[]
   tareas: Tarea[]
+  // Importado de la base anterior y todavía sin contactar: no apura a nadie.
+  sinUrgencia?: boolean
 }

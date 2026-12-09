@@ -97,6 +97,35 @@ function normalizarEncabezado(valor: string): string {
     .trim()
 }
 
+// Excel en Windows suele guardar en Windows-1252; si no es UTF-8 válido, se lee así.
+export function decodificarCSV(bytes: ArrayBuffer): string {
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    return new TextDecoder('windows-1252').decode(bytes)
+  }
+}
+
+// Los únicos orígenes que acepta la base.
+const ORIGENES = [
+  'WhatsApp', 'Instagram', 'Facebook', 'Mercado Libre', 'Google',
+  'Web propia', 'Salón de ventas', 'Referido', 'Teléfono', 'Otro',
+]
+
+const OTRAS_FORMAS: Record<string, string> = {
+  wsp: 'WhatsApp', wpp: 'WhatsApp', ig: 'Instagram', fb: 'Facebook',
+  marketplace: 'Facebook', facebookmarketplace: 'Facebook', meli: 'Mercado Libre',
+  web: 'Web propia', salon: 'Salón de ventas', referidos: 'Referido',
+  llamada: 'Teléfono',
+}
+
+export function reconocerOrigen(valor: string): string | null {
+  const clave = (t: string) => normalizarEncabezado(t).replace(/ /g, '')
+  const buscado = clave(valor)
+
+  return ORIGENES.find((o) => clave(o) === buscado) ?? OTRAS_FORMAS[buscado] ?? null
+}
+
 export function leerCSV(texto: string): ResultadoCSV {
   const errores: string[] = []
   const advertencias: string[] = []
@@ -259,16 +288,19 @@ export function mapearConsultasCSV(
 
       if (
         !Number.isInteger(numeroAnio) ||
-        numeroAnio < 1886 ||
+        numeroAnio < 1980 ||
         numeroAnio > 2035
       ) {
         errores.push({
           fila: numeroFila,
-          mensaje: 'El año debe ser un número entre 1886 y 2035.',
+          mensaje: 'El año debe ser un número entre 1980 y 2035.',
         })
         return
       }
     }
+
+    const origenArchivo = obtener('origen')
+    const origen = origenArchivo ? reconocerOrigen(origenArchivo) : 'Otro'
 
     consultas.push({
       fila: numeroFila,
@@ -278,12 +310,14 @@ export function mapearConsultasCSV(
       marca: obtener('marca'),
       modelo: obtener('modelo'),
       anio,
-      origen: obtener('origen') || 'Otro',
+      origen: origen ?? 'Otro',
       presupuesto: obtener('presupuesto'),
       forma_pago: obtener('forma_pago'),
       email: obtener('email'),
       usado: interpretarUsado(obtener('usado')),
-      nota: obtener('nota'),
+      nota: [obtener('nota'), origen ? '' : `Origen en el archivo: ${origenArchivo}`]
+        .filter(Boolean)
+        .join('. '),
     })
   })
 

@@ -8,7 +8,7 @@ import { ETAPAS, type Etapa } from './dominio/tipos'
 type Fila = {
   id: string; origen: string; vendedor_id: string | null; etapa: Etapa; motivo_perdida: string | null
   marca: string | null; modelo: string | null; anio: number | null
-  creado_en: string; cerrado_en: string | null; primer_contacto_en: string | null
+  creado_en: string; cerrado_en: string | null; primer_contacto_en: string | null; importado: boolean
   clientes: { nombre: string; telefono: string }
   tareas: { vence_en: string; estado: string }[]
 }
@@ -19,7 +19,7 @@ async function traer(r: Rango) {
   const db = supabase!
   const [filas, actividades, equipo] = await Promise.all([
     todo<Fila>((a, b) => db.from('leads')
-      .select('id,origen,vendedor_id,etapa,motivo_perdida,marca,modelo,anio,creado_en,cerrado_en,primer_contacto_en,clientes(nombre,telefono),tareas(vence_en,estado)')
+      .select('id,origen,vendedor_id,etapa,motivo_perdida,marca,modelo,anio,creado_en,cerrado_en,primer_contacto_en,importado,clientes(nombre,telefono),tareas(vence_en,estado)')
       .order('creado_en').order('id').range(a, b) as unknown as PromiseLike<{ data: Fila[] | null; error: { message: string } | null }>),
     // Contactos: actividades cargadas por una persona (no notas ni cambios automáticos).
     todo<{ lead_id: string; por: string | null; creada_en: string }>((a, b) => db.from('actividades')
@@ -39,6 +39,7 @@ async function traer(r: Rango) {
     etapa: f.etapa,
     motivoPerdida: f.motivo_perdida,
     creado_en: new Date(f.creado_en),
+    importado: f.importado,
     cerrado_en: f.cerrado_en ? new Date(f.cerrado_en) : null,
     primer_contacto_en: f.primer_contacto_en ? new Date(f.primer_contacto_en) : null,
     tareasPendientes: f.tareas.filter((t) => t.estado === 'pendiente').map((t) => new Date(t.vence_en)),

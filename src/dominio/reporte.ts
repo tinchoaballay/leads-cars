@@ -37,6 +37,7 @@ export type LeadReporte = {
   cerrado_en: Date | null
   primer_contacto_en: Date | null
   tareasPendientes: Date[]
+  importado?: boolean
 }
 export type Contacto = { lead_id: string; por: string | null; creada_en: Date }
 export type Persona = { id: string; nombre: string; rol: string }
@@ -45,7 +46,8 @@ export function armarReporte(leads: LeadReporte[], contactos: Contacto[], equipo
   const entra = (f: Date | null) => f !== null && f >= r.desde && f < r.hasta
   const delPeriodo = contactos.filter((c) => entra(c.creada_en))
   const conContacto = new Set(delPeriodo.map((c) => c.lead_id))
-  const nuevos = leads.filter((l) => entra(l.creado_en))
+  const ingreso = (l: LeadReporte) => !l.importado && entra(l.creado_en)
+  const nuevos = leads.filter(ingreso)
   const cerradosComo = (etapa: Etapa) => leads.filter((l) => l.etapa === etapa && entra(l.cerrado_en))
   const ventas = cerradosComo('ganado')
   const perdidos = cerradosComo('perdido')
@@ -86,6 +88,6 @@ export function armarReporte(leads: LeadReporte[], contactos: Contacto[], equipo
     motivos,
     origenes,
     // Todo lead que tuvo movimiento en el período.
-    detalle: leads.filter((l) => entra(l.creado_en) || entra(l.cerrado_en) || conContacto.has(l.id)),
+    detalle: leads.filter((l) => ingreso(l) || entra(l.cerrado_en) || conContacto.has(l.id)),
   }
 }

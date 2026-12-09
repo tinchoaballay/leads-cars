@@ -150,7 +150,7 @@ export default function ListaLeads({
 
         <span
           className={
-            abierto && (!tarea || tarea.vence_en < new Date())
+            abierto && (tarea ? tarea.vence_en < new Date() : !l.sinUrgencia)
               ? 'tag late'
               : 'tag'
           }
@@ -158,7 +158,7 @@ export default function ListaLeads({
           {abierto
             ? tarea
               ? `${tarea.tipo} · ${fechaHora(tarea.vence_en)}`
-              : 'Sin próxima tarea'
+              : l.sinUrgencia ? 'Base anterior' : 'Sin próxima tarea'
             : (l.motivoPerdida ?? 'Cerrado')}
         </span>
       </button>

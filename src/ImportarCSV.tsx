@@ -5,6 +5,7 @@ import { normalizarTelefono } from './dominio/telefono'
 import {
   CAMPOS_CSV,
   leerCSV,
+  decodificarCSV,
   mapearConsultasCSV,
   agruparConsultasCSV,
   type CampoCSV,
@@ -87,7 +88,6 @@ function notaConFormaPagoNoReconocida(consulta: ConsultaCSV): string {
 
 function detalleConsulta(consulta: ConsultaCSV): string {
   const detalles = [
-    `Nueva consulta por ${consulta.origen}`,
     `Consulta importada desde CSV (fila ${consulta.fila})`,
     consulta.marca ? `Marca: ${consulta.marca}` : '',
     consulta.modelo ? `Modelo: ${consulta.modelo}` : '',
@@ -103,6 +103,31 @@ function detalleConsulta(consulta: ConsultaCSV): string {
   ].filter(Boolean)
 
   return detalles.join('\n')
+}
+
+function Opcion({
+  grupo,
+  elegida,
+  elegir,
+  titulo,
+  detalle,
+}: {
+  grupo: string
+  elegida: boolean
+  elegir: () => void
+  titulo: string
+  detalle: string
+}) {
+  return (
+    <label className="opcion">
+      <input type="radio" name={grupo} checked={elegida} onChange={elegir} />
+      <span className="opcion-marca" aria-hidden="true" />
+      <span className="opcion-texto">
+        <strong>{titulo}</strong>
+        <small>{detalle}</small>
+      </span>
+    </label>
+  )
 }
 
 export default function ImportarCSV({
@@ -127,6 +152,7 @@ export default function ImportarCSV({
   const [resoluciones, setResoluciones] = useState<Record<string, Resolucion>>({})
   const [vendedores, setVendedores] = useState<Persona[]>([])
   const [vendedor, setVendedor] = useState('')
+  const [baseAnterior, setBaseAnterior] = useState(false)
   const [cargandoArchivo, setCargandoArchivo] = useState(false)
   const [buscandoDuplicados, setBuscandoDuplicados] = useState(false)
   const [importando, setImportando] = useState(false)
@@ -169,7 +195,7 @@ export default function ImportarCSV({
     setArchivo(archivoSeleccionado.name)
 
     try {
-      const texto = await archivoSeleccionado.text()
+      const texto = decodificarCSV(await archivoSeleccionado.arrayBuffer())
       const resultado = leerCSV(texto)
 
       if (resultado.errores.length > 0) {
@@ -311,6 +337,7 @@ export default function ImportarCSV({
       usado: consulta.usado,
       nota,
       agregar_a: agregarA,
+      base_anterior: baseAnterior,
     }
 
     if (esGerente && vendedor) {
@@ -583,6 +610,26 @@ export default function ImportarCSV({
               cada grupo.
             </p>
 
+            <fieldset className="importador-opciones">
+              <legend>¿Qué estás importando?</legend>
+
+              <Opcion
+                grupo="tipo-importacion"
+                elegida={!baseAnterior}
+                elegir={() => setBaseAnterior(false)}
+                titulo="Son consultas nuevas"
+                detalle="Aparecen en Para hoy con la tarea de primer contacto."
+              />
+
+              <Opcion
+                grupo="tipo-importacion"
+                elegida={baseAnterior}
+                elegir={() => setBaseAnterior(true)}
+                titulo="Es mi base anterior"
+                detalle="Quedan guardados sin tarea urgente y no cuentan como ingresados este mes."
+              />
+            </fieldset>
+
             {erroresFilas.length > 0 && (
               <div className="importador-errores">
                 <strong>
@@ -687,54 +734,39 @@ export default function ImportarCSV({
                       </p>
                     )}
 
-                    <div className="importador-opciones">
-                      {duplicado?.lead_id && (
-                        <label>
-                          <input
-                            type="radio"
-                            name={`resolucion-${grupo.clave}`}
-                            checked={resolucion === 'agregar'}
-                            onChange={() =>
-                              cambiarResolucion(grupo.clave, 'agregar')
-                            }
-                          />
+                    <fieldset className="importador-opciones">
+                      <legend>¿Qué hacemos con {grupo.consultas.length === 1 ? 'esta consulta' : 'estas consultas'}?</legend>
 
-                          <span>
-                            Agregar todas las consultas al lead existente
-                          </span>
-                        </label>
+                      {duplicado?.lead_id && (
+                        <Opcion
+                          grupo={`resolucion-${grupo.clave}`}
+                          elegida={resolucion === 'agregar'}
+                          elegir={() => cambiarResolucion(grupo.clave, 'agregar')}
+                          titulo="Sumar al lead que ya existe"
+                          detalle="Queda en su historial. No se duplica el cliente."
+                        />
                       )}
 
-                      <label>
-                        <input
-                          type="radio"
-                          name={`resolucion-${grupo.clave}`}
-                          checked={resolucion === 'unificar'}
-                          onChange={() =>
-                            cambiarResolucion(grupo.clave, 'unificar')
-                          }
+                      <Opcion
+                        grupo={`resolucion-${grupo.clave}`}
+                        elegida={resolucion === 'unificar'}
+                        elegir={() => cambiarResolucion(grupo.clave, 'unificar')}
+                        titulo="Crear un lead nuevo"
+                        detalle={grupo.consultas.length > 1
+                          ? 'Las consultas de este teléfono quedan juntas en uno solo.'
+                          : 'Se abre otra oportunidad para este teléfono.'}
+                      />
+
+                      {grupo.consultas.length > 1 && (
+                        <Opcion
+                          grupo={`resolucion-${grupo.clave}`}
+                          elegida={resolucion === 'separados'}
+                          elegir={() => cambiarResolucion(grupo.clave, 'separados')}
+                          titulo="Un lead por cada consulta"
+                          detalle={`Se crean ${grupo.consultas.length} leads separados.`}
                         />
-
-                        <span>
-                          Unificar consultas en un solo lead nuevo
-                        </span>
-                      </label>
-
-                      <label>
-                        <input
-                          type="radio"
-                          name={`resolucion-${grupo.clave}`}
-                          checked={resolucion === 'separados'}
-                          onChange={() =>
-                            cambiarResolucion(grupo.clave, 'separados')
-                          }
-                        />
-
-                        <span>
-                          Crear un lead separado por cada consulta
-                        </span>
-                      </label>
-                    </div>
+                      )}
+                    </fieldset>
 
                     <details className="importador-detalle">
                       <summary>Ver consultas de este teléfono</summary>
