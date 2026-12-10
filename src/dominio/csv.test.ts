@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   agruparConsultasCSV,
+  armarCSV,
   decodificarCSV, leerCSV,
   mapearConsultasCSV,
 } from './csv'
@@ -136,5 +137,15 @@ describe('archivos de Excel', () => {
     expect(consultas[0]).toMatchObject({ nombre: 'José Muñoz', origen: 'Instagram' })
     expect(consultas[1]).toMatchObject({ origen: 'Otro', nota: 'Origen en el archivo: Radio' })
     expect(errores).toHaveLength(1)
+  })
+})
+
+describe('respaldo', () => {
+  it('se puede volver a importar', () => {
+    const texto = armarCSV([{ Nombre: 'Ana; "la" Pérez', 'Teléfono': '3815550101', Año: 2020, Origen: 'Referido', Notas: 'Etapa: Nuevo' }])
+    const csv = leerCSV(texto)
+    const { consultas, errores } = mapearConsultasCSV(csv, csv.sugerencias)
+    expect(errores).toHaveLength(0)
+    expect(consultas[0]).toMatchObject({ nombre: 'Ana; "la" Pérez', anio: '2020', origen: 'Referido' })
   })
 })

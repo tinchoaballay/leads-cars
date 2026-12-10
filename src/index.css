@@ -75,3 +75,4 @@ details .f{margin-top:8px}
 .tabla{overflow-x:auto}.tabla table{border-collapse:collapse;width:100%}
 .tabla th,.tabla td{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .linea .numero{width:84px;flex:none}label.linea{flex-direction:row;color:var(--ink);font-weight:400}
+.box.peligro{border-color:var(--bad)}.box.peligro .titulo{color:var(--bad)}

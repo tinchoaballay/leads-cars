@@ -71,15 +71,16 @@ Umbrales iniciales: tibio desde 31, caliente desde 66.
 * \[x] 10. Resumen y configuración del score (gerente)
 * \[x] 11a. Reportes en PDF para el gerente (por período)
 * \[x] 11b. Importar leads desde CSV
+* \[x] 11c. Datos de ejemplo y "Empezar de cero" (gerente)
 * \[ ] 12. Email diario con "Para hoy" (opcional)
 * \[ ] 13. Analítica de uso, términos y privacidad (Ley 25.326), backups
 * \[ ] 14. Piloto con la primera agencia
 
 ## Estado actual
 
-Paso en curso: ninguno (11b cerrado, falta unir la rama a `main`)
-Último commit: fix: corregir importador CSV y agregar base anterior
-Pendiente inmediato: decidir el próximo paso (candidato: "Empezar de cero", borrar los datos de prueba, solo gerente)
+Paso en curso: 11c (datos de ejemplo y empezar de cero) hecho, falta unir la rama a `main`
+Último commit: feat: datos de ejemplo y empezar de cero
+Pendiente inmediato: decidir el próximo paso (12 email diario, o ir a 13)
 Pendiente antes de que se registre gente de afuera: SMTP propio para los emails de Supabase
 
 ## Decisiones tomadas
@@ -101,6 +102,7 @@ Pendiente antes de que se registre gente de afuera: SMTP propio para los emails 
 * 2026-12-07: las consultas grandes usan `src/todo.ts` para superar el límite de 1.000 filas.
 * 2026-12-09: migración 0008: `leads.importado` y `crear_lead` con `base_anterior`. Importar CSV pregunta si son consultas nuevas o base anterior; la base anterior no crea tarea de primer contacto, no sale en "Para hoy" y no cuenta como ingresada en reportes, tiempo de respuesta ni conversión.
 * 2026-12-09: el importador (`src/ImportarCSV.tsx`, `src/dominio/csv.ts`) lee CSV de Excel en Windows-1252, reconoce orígenes escritos distinto (el resto va a "Otro" y queda en la nota) y acepta años de 1980 a 2035, igual que la base.
+* 2026-12-10: migración 0009: pestaña "Datos" (solo gerente, `src/Datos.tsx`). "Cargar datos de ejemplo" crea 12 leads marcados `es_ejemplo` y "Borrar datos de ejemplo" quita solo esos. "Empezar de cero" borra leads, clientes, tareas e historial de la agencia (se mantiene equipo, score y plan), pide escribir BORRAR y ofrece un respaldo CSV reimportable. Se descartó el borrado pedido por el vendedor con confirmación por mail: el vendedor no ve estas opciones.
 
 ## Cómo retomar en una sesión nueva
 

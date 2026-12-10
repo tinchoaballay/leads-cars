@@ -9,6 +9,7 @@ import ListaLeads, { type LeadLista } from './ListaLeads'
 import Resumen from './Resumen'
 import PuntosScore from './ConfigScore'
 import ImportarCSV from './ImportarCSV'
+import Datos from './Datos'
 import type { LeadResumen } from './dominio/resumen'
 import { fechaHora, TEMPERATURA } from './textos'
 import { numeroWhatsApp } from './dominio/telefono'
@@ -186,7 +187,7 @@ export default function ParaHoy({
   const [cargando, setCargando] = useState(false)
   const [mensaje, setMensaje] = useState('')
   const [vista, setVista] = useState<
-    'hoy' | 'leads' | 'resumen' | 'score'
+    'hoy' | 'leads' | 'resumen' | 'score' | 'datos'
   >('hoy')
   const [ficha, setFicha] = useState<string | null>(null)
   const [registrando, setRegistrando] = useState<LeadPantalla | null>(null)
@@ -237,9 +238,10 @@ export default function ParaHoy({
             ['leads', 'Leads'],
             ['resumen', 'Resumen'],
             ['score', 'Score'],
+            ['datos', 'Datos'],
           ] as const
         )
-          .filter(([v]) => v !== 'score' || esGerente)
+          .filter(([v]) => (v !== 'score' && v !== 'datos') || esGerente)
           .map(([v, n]) => (
             <button
               key={v}
@@ -268,6 +270,8 @@ export default function ParaHoy({
           config={datos.config}
           esGerente={esGerente}
         />
+      ) : vista === 'datos' ? (
+        <Datos cambio={(m) => { setMensaje(m); setVista('hoy'); cargar() }} />
       ) : vista === 'score' ? (
         <PuntosScore config={datos.config} guardado={cargar} />
       ) : vista === 'leads' ? (

@@ -346,3 +346,15 @@ export function agruparConsultasCSV(
     consultas: consultasGrupo,
   }))
 }
+
+// Respaldo: mismas columnas que lee el importador, así se puede volver a cargar.
+export function armarCSV(filas: Record<string, string | number | null>[]): string {
+  const columnas = ['Nombre', 'Teléfono', 'Marca', 'Modelo', 'Año', 'Origen', 'Presupuesto', 'Forma de pago', 'Email', 'Notas']
+  const celda = (v: string | number | null | undefined) => {
+    const t = String(v ?? '')
+    return /[";\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t
+  }
+  return [columnas, ...filas.map((f) => columnas.map((c) => f[c]))]
+    .map((fila) => fila.map(celda).join(';'))
+    .join('\r\n')
+}
