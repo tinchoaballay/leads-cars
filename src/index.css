@@ -298,3 +298,24 @@ label.linea{flex-direction:row;color:var(--ink);font-weight:400}
   *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   html{scroll-behavior:auto}
 }
+
+/* ---------- Tarjetas de "Para hoy" ---------- */
+.tarjeta{--c:var(--muted);background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:var(--r-md);box-shadow:var(--shadow-sm);display:flex;flex-direction:column;gap:10px;padding:14px 14px 12px;transition:box-shadow .2s var(--ease)}
+.tarjeta:hover{box-shadow:var(--shadow-md)}
+.tarjeta.m-vencida{--c:var(--bad)}
+.tarjeta.m-credito{--c:var(--accent-2)}
+.tarjeta.m-caliente{--c:var(--caliente)}
+.tarjeta.m-hoy{--c:var(--accent)}
+.tarjeta.m-sin_tarea{--c:var(--tibio)}
+.tarjeta-cuerpo{font:inherit;color:inherit;text-align:left;background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;gap:10px;width:100%}
+.tarjeta-cab{display:flex;gap:14px;align-items:center}
+.tarjeta-nombre{display:flex;flex-direction:column;min-width:0}
+.avatar{--tc:var(--frio);flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:var(--soft);box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--tc)}
+.avatar.tibio{--tc:var(--tibio)}
+.avatar.caliente{--tc:var(--caliente)}
+.motivo{font-weight:600;color:var(--c)}
+.vehiculo{background:var(--soft);border-radius:var(--r-sm);padding:10px 12px;display:flex;flex-direction:column}
+.vehiculo b{font-family:var(--font-display);font-size:16px;font-weight:700;letter-spacing:-.01em}
+.tarjeta-acc{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px}
+.tarjeta-acc .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 8px;text-decoration:none}
+.ico{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}

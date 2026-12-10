@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { todo } from './todo'
@@ -68,13 +67,37 @@ const hora = (d: Date) =>
 
 function hace(desde: Date) {
   const horas = Math.round((Date.now() - desde.getTime()) / 3600e3)
+  if (horas < 1) return 'hace menos de 1 h'
   return horas < 48 ? `hace ${horas} h` : `hace ${Math.floor(horas / 24)} d`
+}
+
+const iniciales = (nombre: string) =>
+  nombre
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0].toUpperCase())
+    .join('')
+
+function Icono({ d }: { d: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="ico">
+      <path d={d} />
+    </svg>
+  )
+}
+
+const ICONO = {
+  whatsapp: 'M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 20.5l1.7-5A8.5 8.5 0 1 1 21 11.5z',
+  llamar:
+    'M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z',
+  registrar: 'M5 12.5l4.5 4.5L19 7.5',
 }
 
 function etiqueta(
   motivo: Motivo,
   lead: LeadPantalla
-): { texto: string; clase: string } {
+): string {
   const t = proximaTarea(lead)
 
   const deLaTarea = !t
@@ -86,25 +109,17 @@ function etiqueta(
         : ''
 
   if (motivo === 'credito') {
-    return {
-      texto:
-        'Parece calificar a crédito y no tiene visita agendada' +
-        (deLaTarea && ` · ${deLaTarea}`),
-      clase: 'hot',
-    }
+    return (
+      'Parece calificar a crédito y no tiene visita agendada' +
+      (deLaTarea && ` · ${deLaTarea}`)
+    )
   }
 
   if (motivo === 'caliente') {
-    return {
-      texto: `Caliente, sin contacto ${hace(lead.ultima_interaccion)}`,
-      clase: 'hot',
-    }
+    return `Caliente, sin contacto ${hace(lead.ultima_interaccion)}`
   }
 
-  return {
-    texto: deLaTarea,
-    clase: motivo === 'hoy' ? '' : 'late',
-  }
+  return deLaTarea
 }
 
 async function traer() {
@@ -304,41 +319,63 @@ export default function ParaHoy({
 
           {filas.map(({ lead, motivo }) => {
             const temp = temperatura(lead, datos.config)
-            const { texto, clase } = etiqueta(motivo, lead)
+            const texto = etiqueta(motivo, lead)
 
             return (
-              <div className="box item" key={lead.id}>
+              <article className={`tarjeta m-${motivo}`} key={lead.id}>
                 <button
                   type="button"
-                  className="datos"
+                  className="tarjeta-cuerpo"
                   onClick={() => {
                     setMensaje('')
                     setFicha(lead.id)
                   }}
                 >
-                  <div>
-                    <b>{lead.cliente}</b>{' '}
-                    <span className={`pill t-${temp}`}>
-                      {TEMPERATURA[temp]}{' '}
-                      {calcularScore(lead, datos.config).score}
+                  <span className="tarjeta-cab">
+                    <span className={`avatar ${temp}`} aria-hidden="true">
+                      {iniciales(lead.cliente)}
                     </span>
-                  </div>
+                    <span className="tarjeta-nombre">
+                      <b>{lead.cliente}</b>
+                      <span className="sub">
+                        {TEMPERATURA[temp]} {calcularScore(lead, datos.config).score}{' '}
+                        · último contacto {hace(lead.ultima_interaccion)}
+                        {esGerente && ` · ${lead.vendedor}`}
+                      </span>
+                    </span>
+                  </span>
 
-                  <div className="sub">
-                    {[
-                      lead.auto,
-                      ETAPAS.find(([k]) => k === lead.etapa)![1],
-                      lead.credito && CREDITO[lead.credito],
-                      esGerente && lead.vendedor,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </div>
+                  <span className="motivo">{texto}</span>
 
-                  <div className={`tag ${clase}`}>{texto}</div>
+                  <span className="vehiculo">
+                    <b>{lead.auto}</b>
+                    <span className="sub">
+                      {[
+                        ETAPAS.find(([k]) => k === lead.etapa)![1],
+                        lead.credito && CREDITO[lead.credito],
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </span>
                 </button>
 
-                <div className="acciones">
+                <div className="tarjeta-acc">
+                  <a
+                    className="btn"
+                    href={`https://wa.me/${numeroWhatsApp(lead.telefono)}`}
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    <Icono d={ICONO.whatsapp} />
+                    WhatsApp
+                  </a>
+
+                  <a className="btn" href={`tel:${lead.telefono}`}>
+                    <Icono d={ICONO.llamar} />
+                    Llamar
+                  </a>
+
                   <button
                     className="btn p"
                     onClick={() => {
@@ -346,23 +383,11 @@ export default function ParaHoy({
                       setRegistrando(lead)
                     }}
                   >
+                    <Icono d={ICONO.registrar} />
                     Registrar
                   </button>
-
-                  <a
-                    className="btn"
-                    href={`https://wa.me/${numeroWhatsApp(lead.telefono)}`}
-                    target="_blank"
-                    rel="noopener"
-                  >
-                    WhatsApp
-                  </a>
-
-                  <a className="btn" href={`tel:${lead.telefono}`}>
-                    Llamar
-                  </a>
                 </div>
-              </div>
+              </article>
             )
           })}
 
