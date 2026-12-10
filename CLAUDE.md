@@ -78,7 +78,7 @@ Umbrales iniciales: tibio desde 31, caliente desde 66.
 
 ## Estado actual
 
-Paso en curso: 11c (datos de ejemplo y empezar de cero) hecho, falta unir la rama a `main`
+Paso en curso: 11c completo y unido a main.
 Último commit: feat: datos de ejemplo y empezar de cero
 Pendiente inmediato: decidir el próximo paso (12 email diario, o ir a 13)
 Pendiente antes de que se registre gente de afuera: SMTP propio para los emails de Supabase
