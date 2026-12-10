@@ -103,6 +103,7 @@ Pendiente antes de que se registre gente de afuera: SMTP propio para los emails 
 * 2026-12-09: migración 0008: `leads.importado` y `crear_lead` con `base_anterior`. Importar CSV pregunta si son consultas nuevas o base anterior; la base anterior no crea tarea de primer contacto, no sale en "Para hoy" y no cuenta como ingresada en reportes, tiempo de respuesta ni conversión.
 * 2026-12-09: el importador (`src/ImportarCSV.tsx`, `src/dominio/csv.ts`) lee CSV de Excel en Windows-1252, reconoce orígenes escritos distinto (el resto va a "Otro" y queda en la nota) y acepta años de 1980 a 2035, igual que la base.
 * 2026-12-10: migración 0009: pestaña "Datos" (solo gerente, `src/Datos.tsx`). "Cargar datos de ejemplo" crea 12 leads marcados `es_ejemplo` y "Borrar datos de ejemplo" quita solo esos. "Empezar de cero" borra leads, clientes, tareas e historial de la agencia (se mantiene equipo, score y plan), pide escribir BORRAR y ofrece un respaldo CSV reimportable. Se descartó el borrado pedido por el vendedor con confirmación por mail: el vendedor no ve estas opciones.
+* 2026-12-10: nueva identidad visual (índigo + petróleo, fuentes Inter y Manrope) reemplaza `src/index.css`. Las variables de color se mantienen porque las usa `ImportarCSV.css`.
 
 ## Cómo retomar en una sesión nueva
 
