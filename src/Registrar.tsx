@@ -2,20 +2,22 @@ import { useState } from 'react'
 import { supabase } from './supabase'
 import { CREDITOS, MOTIVOS } from './textos'
 import { proximaTarea } from './dominio/paraHoy'
-import { aplicarRegistro, cambiarEtapa, tipoDeTarea, type Marca } from './dominio/registrar'
+import {
+  aplicarRegistro, cambiarEtapa, planDeRegistro, SUBS,
+  type Cuando, type Detalle, type Entrada, type Estado, type Sub,
+} from './dominio/registrar'
 import { calcularScore } from './dominio/score'
 import { ETAPAS, type ConfigScore, type Credito, type Lead } from './dominio/tipos'
 
-const FRASES: [Marca, string][] = [
-  ['precio', 'Pidió precio'], ['financ', 'Preguntó por financiación'], ['presupuesto', 'Dio su presupuesto'],
-  ['usado', 'Quiere dejar un usado'], ['agendo', 'Agendó visita'], ['visita', 'Vino a ver el auto'],
-  ['oferta', 'Hizo una oferta'], ['pospuso', 'Lo pospone'], ['descarto', 'Descartó el auto'], ['yacompro', 'Ya compró'],
+const ESTADOS: [Estado, string][] = [
+  ['sinresp', 'Sin respuesta'], ['charla', 'En charla / Cotizando'], ['visita', 'Visita / Test drive'],
+  ['cierre', 'Cerrado / Señado'], ['perdido', 'Perdido'],
 ]
-const NOMBRE = Object.fromEntries([['contacto', 'Hablamos'], ['noresp', 'No respondió'], ...FRASES]) as Record<Marca, string>
-type Cuando = 'h3' | 'manana' | 'd3' | 'sem' | 'otra' | 'ninguna'
-type Resultado = 'reservado' | 'ganado' | 'perdido'
-const RESULTADOS: [Resultado, string][] = [['reservado', 'Señó / reservó'], ['ganado', 'Venta concretada ✅'], ['perdido', 'No compra']]
-const CUANDO: [Cuando, string][] = [['h3', 'En 3 horas'], ['manana', 'Mañana'], ['d3', 'En 3 días'], ['sem', 'En 1 semana'], ['otra', 'Otra fecha']]
+const NOMBRE_SUB: Record<Sub, string> = { agendada: 'Agendada', vino: 'Ya vino', seno: 'Señó', compro: 'Compró' }
+const DETALLES: [Detalle, string][] = [['precio', 'Pidió precio'], ['presupuesto', 'Dio presupuesto'], ['oferta', 'Hizo una oferta']]
+const CREDITO_SUB: [Credito, string][] = [['porevaluar', 'A evaluar'], ['califica', 'Califica'], ['no', 'No califica']]
+const CUANDO: [Cuando, string][] = [['h3', '3 hs'], ['manana', 'Mañana'], ['d3', '3 días'], ['sem', '1 sem'], ['otra', 'Otra fecha']]
+const MEDIOS = ['WhatsApp', 'Llamada', 'En persona', 'Email']
 
 function alas10(dias: number) {
   const d = new Date()
@@ -25,6 +27,10 @@ function alas10(dias: number) {
 }
 const paraInput = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 const nombreEtapa = (e: string) => ETAPAS.find(([k]) => k === e)![1]
+const etiquetaEstado = (e: Entrada) =>
+  e.estado === 'perdido' ? `Perdido: ${e.motivo}`
+  : e.sub ? { agendada: 'Visita agendada', vino: 'Ya vino a la visita', seno: 'Señó', compro: 'Compró' }[e.sub]
+  : ESTADOS.find(([k]) => k === e.estado)![1]
 
 export default function Registrar({ lead, config, cerrar, guardado }: {
   lead: Lead & { id: string; cliente: string; auto: string }
@@ -34,35 +40,39 @@ export default function Registrar({ lead, config, cerrar, guardado }: {
 }) {
   const tarea = proximaTarea(lead)
   const hayOtras = lead.tareas.filter((t) => t.estado === 'pendiente').length > 1
-  const [marcas, setMarcas] = useState<Marca[]>([])
-  const [resultado, setResultado] = useState<Resultado | null>(null)
+  const tenia = (s: string) => lead.senales.includes(s as never)
+
+  const [estado, setEstado] = useState<Estado | null>(null)
+  const [sub, setSub] = useState<Sub | null>(null)
+  const [detalles, setDetalles] = useState<Detalle[]>([])
+  const [usado, setUsado] = useState(tenia('usado'))
+  const [conCredito, setConCredito] = useState(lead.credito !== null && lead.credito !== 'noneeds')
+  const [creditoTocado, setCreditoTocado] = useState(false)
+  const [subCredito, setSubCredito] = useState<Credito>(
+    lead.credito === 'no' ? 'no' : lead.credito === 'porevaluar' || !lead.credito ? 'porevaluar' : 'califica')
   const [motivo, setMotivo] = useState('')
   const [cuando, setCuando] = useState<Cuando>('manana')
   const [fecha, setFecha] = useState(() => paraInput(alas10(1)))
-  const [credito, setCredito] = useState<Credito | null>(lead.credito)
   const [via, setVia] = useState('WhatsApp')
   const [nota, setNota] = useState('')
   const [aviso, setAviso] = useState('')
   const [ocupado, setOcupado] = useState(false)
 
-  function tocar(m: Marca) {
-    // "Ya compró" propone cerrarlo como perdido.
-    if (m === 'yacompro') {
-      const marcando = !marcas.includes(m)
-      setResultado(marcando ? 'perdido' : null)
-      setMotivo(marcando ? 'Ya compró' : '')
-    }
-    if (marcas.includes(m)) return setMarcas(marcas.filter((x) => x !== m))
-    if (m === 'noresp') return setMarcas(['noresp'])
-    const nuevas = [...marcas.filter((x) => x !== 'noresp'), m]
-    if (!nuevas.includes('contacto')) nuevas.unshift('contacto')
-    setMarcas(nuevas)
-    if (m === 'agendo') setCuando('otra')
-  }
-
-  const cierra = resultado === 'ganado' || resultado === 'perdido'
+  const entrada: Entrada = { estado: estado ?? 'charla', sub, detalles, usado, conCredito, motivo }
+  const plan = planDeRegistro(entrada)
+  const cierra = estado === 'perdido' || (estado === 'cierre' && sub === 'compro')
+  const marcas = estado ? plan.marcas : []
   const antes = calcularScore(lead, config).score
   const despues = marcas.length ? calcularScore(aplicarRegistro(lead, marcas), config).score : antes
+
+  function elegir(e: Estado, s: Sub | null = null) {
+    setEstado(e)
+    setSub(s)
+    setAviso('')
+    const p = planDeRegistro({ ...entrada, estado: e, sub: s })
+    setCuando(p.cuando)
+    if (p.cuando === 'otra') setFecha(paraInput(alas10(1)))
+  }
 
   function vence(): Date | null {
     if (cierra || cuando === 'ninguna') return null
@@ -71,21 +81,36 @@ export default function Registrar({ lead, config, cerrar, guardado }: {
     return alas10(cuando === 'manana' ? 1 : cuando === 'd3' ? 3 : 7)
   }
 
-  async function guardar() {
-    if (!marcas.length && !resultado) return setAviso('Tocá qué pasó o elegí un resultado')
-    if (resultado === 'perdido' && !motivo) return setAviso('Elegí el motivo')
-    const proxima = vence()
-    if (!cierra && cuando === 'otra' && !proxima) return setAviso('Elegí la fecha de la próxima tarea')
+  function creditoFinal(): Credito | null {
+    if (!creditoTocado) return lead.credito
+    if (!conCredito) return null
+    // Si ya estaba precisado como financiera o propio, no se pierde ese dato.
+    return subCredito === 'califica' && (lead.credito === 'financiera' || lead.credito === 'propio') ? lead.credito : subCredito
+  }
 
-    if (cierra && !window.confirm(resultado === 'ganado'
+  async function guardar() {
+    if (!estado) return setAviso('Tocá qué pasó')
+    if (!plan.completo) return setAviso(estado === 'perdido' ? 'Elegí el motivo' : 'Elegí una de las dos opciones')
+    const proxima = vence()
+    if (!cierra && cuando === 'otra' && !proxima) return setAviso('Elegí la fecha del próximo contacto')
+
+    if (cierra && !window.confirm(plan.resultado === 'ganado'
       ? `¿Confirmás la venta a ${lead.cliente}?`
       : `¿Cerrar a ${lead.cliente} como perdido?`)) return
 
-    // Si solo se elige un resultado, no se suman señales.
-    const registrado = marcas.length ? aplicarRegistro(lead, marcas) : lead
-    const nuevo = resultado ? cambiarEtapa(registrado, resultado) : registrado
+    const registrado = plan.marcas.length ? aplicarRegistro(lead, plan.marcas) : lead
+    const nuevo = plan.resultado ? cambiarEtapa(registrado, plan.resultado) : registrado
     const senales = [...nuevo.senales]
     for (const s of lead.senales) senales.splice(senales.indexOf(s), 1)
+
+    const credito = creditoFinal()
+    const frases = [
+      etiquetaEstado(entrada),
+      ...detalles.map((d) => DETALLES.find(([k]) => k === d)![1]),
+      usado && !tenia('usado') ? 'Quiere dejar un usado' : '',
+      conCredito && creditoTocado ? `Crédito: ${CREDITO_SUB.find(([k]) => k === subCredito)![1]}` : '',
+      nota.trim(),
+    ]
 
     setOcupado(true)
     setAviso('')
@@ -93,36 +118,30 @@ export default function Registrar({ lead, config, cerrar, guardado }: {
       d: {
         lead_id: lead.id,
         via,
-        resultado: !marcas.length ? 'Solo nota' : marcas.includes('noresp') ? 'Sin respuesta' : 'Contactó',
-        nota: [marcas.map((m) => NOMBRE[m]).join(', '), RESULTADOS.find(([k]) => k === resultado)?.[1], nota.trim()].filter(Boolean).join('. '),
-        motivo_perdida: resultado === 'perdido' ? motivo : null,
+        resultado: !plan.marcas.length ? 'Solo nota' : plan.marcas.includes('noresp') ? 'Sin respuesta' : 'Contactó',
+        nota: frases.filter(Boolean).join('. '),
+        motivo_perdida: plan.resultado === 'perdido' ? motivo : null,
         senales,
         etapa: nuevo.etapa,
         cambio_etapa: `${nombreEtapa(lead.etapa)} → ${nombreEtapa(nuevo.etapa)}`,
         credito,
         credito_nombre: CREDITOS.find(([k]) => k === credito)?.[1] ?? null,
         tarea_hecha: tarea?.id ?? null,
-        proxima_tipo: tipoDeTarea(marcas),
+        proxima_tipo: plan.tarea ?? 'Llamar',
         proxima_vence: proxima?.toISOString() ?? null,
       },
     })
     setOcupado(false)
     if (error) return setAviso(error.message)
-    guardado(resultado === 'ganado' ? '¡Venta concretada! 🎉' : resultado === 'perdido' ? 'Lead cerrado como perdido.' : `Guardado. Score ${antes} → ${despues}`)
+    guardado(plan.resultado === 'ganado' ? '¡Venta concretada! 🎉' : plan.resultado === 'perdido' ? 'Lead cerrado como perdido.' : `Guardado. Score ${antes} → ${despues}`)
   }
 
-  // Lo que ya se registró antes no se puede volver a marcar.
-  const boton = (m: Marca, texto: string) => {
-    const ya = m !== 'contacto' && m !== 'noresp' && lead.senales.includes(m)
-    return (
-      <button type="button" key={m} className="pick" disabled={ya} aria-pressed={ya || marcas.includes(m)} onClick={() => tocar(m)}>
-        {texto}{ya && ' ✓'}
-      </button>
-    )
-  }
-  const chip = (clave: string, texto: string, activo: boolean, alTocar: () => void) => (
-    <button type="button" key={clave} className="chip" aria-pressed={activo} onClick={alTocar}>{texto}</button>
+  const chip = (clave: string, texto: string, activo: boolean, alTocar: () => void, apagado = false) => (
+    <button type="button" key={clave} className="chip" aria-pressed={activo} disabled={apagado} onClick={alTocar}>
+      {texto}{apagado && ' ✓'}
+    </button>
   )
+  const alternar = (d: Detalle) => setDetalles(detalles.includes(d) ? detalles.filter((x) => x !== d) : [...detalles, d])
 
   return (
     <div className="fondo">
@@ -134,22 +153,47 @@ export default function Registrar({ lead, config, cerrar, guardado }: {
           </div>
           <button className="btn sm" onClick={cerrar}>Cerrar</button>
         </div>
-        <div className="grilla">{boton('contacto', 'Hablamos')}{boton('noresp', 'No respondió')}</div>
-        <div className="titulo">Qué dijo o hizo</div>
-        <div className="grilla">{FRASES.map(([m, t]) => boton(m, t))}</div>
-        <div className="fila"><span>Score</span><b>{antes} → {despues}</b></div>
-        <div className="titulo">Resultado (opcional)</div>
-        <div className="chips">
-          {RESULTADOS.filter(([k]) => !(k === 'reservado' && lead.etapa === 'reservado'))
-            .map(([k, t]) => chip(k, t, resultado === k, () => setResultado(resultado === k ? null : k)))}
+
+        <div className="estados">
+          {ESTADOS.map(([k, t]) => (
+            <button type="button" key={k} className="pick estado" aria-pressed={estado === k} onClick={() => elegir(k)}>{t}</button>
+          ))}
         </div>
-        {resultado === 'perdido' && (
+
+        {estado && SUBS[estado] && (
+          <div className="grilla">
+            {SUBS[estado]!.map((s) => (
+              <button type="button" key={s} className="pick" aria-pressed={sub === s} onClick={() => elegir(estado, s)}>{NOMBRE_SUB[s]}</button>
+            ))}
+          </div>
+        )}
+
+        {estado === 'perdido' && (
           <select aria-label="Motivo de pérdida" value={motivo} onChange={(e) => setMotivo(e.target.value)}>
             <option value="">Elegí el motivo…</option>
             {MOTIVOS.map((m) => <option key={m}>{m}</option>)}
           </select>
         )}
-        {!cierra && (
+
+        {estado && estado !== 'perdido' && estado !== 'sinresp' && !(estado === 'cierre' && sub === 'compro') && (
+          <>
+            <div className="chips">
+              {chip('usado', 'Deja usado', usado, () => setUsado(!usado), tenia('usado'))}
+              {chip('credito', 'Con crédito', conCredito, () => { setCreditoTocado(true); setConCredito(!conCredito) })}
+            </div>
+            {conCredito && (
+              <div className="chips">
+                {CREDITO_SUB.map(([k, t]) => chip(k, t, subCredito === k, () => { setCreditoTocado(true); setSubCredito(k) }))}
+              </div>
+            )}
+          </>
+        )}
+
+        {estado && (
+          <div className="fila"><span>Score</span><b>{antes} → {despues}</b></div>
+        )}
+
+        {estado && !cierra && (
           <>
             <div className="titulo">¿Cuándo seguimos?</div>
             <div className="chips">
@@ -159,13 +203,26 @@ export default function Registrar({ lead, config, cerrar, guardado }: {
             {cuando === 'otra' && <input type="datetime-local" aria-label="Fecha y hora" value={fecha} onChange={(e) => setFecha(e.target.value)} />}
           </>
         )}
-        <div className="titulo">Crédito</div>
-        <div className="chips">{CREDITOS.map(([k, t]) => chip(k, t, credito === k, () => setCredito(credito === k ? null : k)))}</div>
-        <div className="titulo">Por qué medio</div>
-        <div className="chips">{['WhatsApp', 'Llamada', 'En persona', 'Email'].map((v) => chip(v, v, via === v, () => setVia(v)))}</div>
+
         <input placeholder="Nota (opcional)" aria-label="Nota" value={nota} onChange={(e) => setNota(e.target.value)} />
+
+        <details>
+          <summary>+ Más detalles</summary>
+          <div className="f">
+            {estado && estado !== 'perdido' && estado !== 'sinresp' && (
+              <div className="chips">
+                {DETALLES.map(([k, t]) => chip(k, t, detalles.includes(k) || tenia(k), () => alternar(k), tenia(k)))}
+              </div>
+            )}
+            <div className="titulo">Por qué medio</div>
+            <div className="chips">{MEDIOS.map((v) => chip(v, v, via === v, () => setVia(v)))}</div>
+          </div>
+        </details>
+
         {aviso && <div className="notice" role="alert">{aviso}</div>}
-        <button className="btn p big" onClick={guardar} disabled={ocupado}>{ocupado ? 'Guardando…' : 'Guardar'}</button>
+        <div className="pie-fijo">
+          <button className="btn p big" onClick={guardar} disabled={ocupado}>{ocupado ? 'Guardando…' : 'Guardar'}</button>
+        </div>
       </div>
     </div>
   )

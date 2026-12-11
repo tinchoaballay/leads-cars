@@ -13,7 +13,7 @@ export const ETAPAS = [
 
 export type Etapa = (typeof ETAPAS)[number][0]
 export type Temperatura = 'frio' | 'tibio' | 'caliente'
-export type Credito = 'noneeds' | 'porevaluar' | 'financiera' | 'propio' | 'no'
+export type Credito = 'noneeds' | 'porevaluar' | 'califica' | 'financiera' | 'propio' | 'no'
 export type Senal =
   | 'contacto' | 'precio' | 'financ' | 'presupuesto' | 'usado' | 'agendo'
   | 'visita' | 'oferta' | 'sinresp' | 'pospuso' | 'descarto' | 'yacompro'

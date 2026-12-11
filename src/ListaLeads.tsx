@@ -219,6 +219,7 @@ export default function ListaLeads({
           {chips('credito', [
             ['', 'Todos'],
             ['porevaluar', 'Por evaluar'],
+            ['califica', 'Califica'],
             ['financiera', 'Financiera'],
             ['propio', 'Propio'],
             ['no', 'No califica'],

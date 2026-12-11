@@ -319,3 +319,9 @@ label.linea{flex-direction:row;color:var(--ink);font-weight:400}
 .tarjeta-acc{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px}
 .tarjeta-acc .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:10px 8px;text-decoration:none}
 .ico{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* Hoja "Registrar": estados grandes y botón Guardar siempre a mano. */
+.estados{display:flex;flex-direction:column;gap:8px}
+.pick.estado{min-height:54px;font-size:16px;text-align:left;padding:12px 16px}
+.pie-fijo{position:sticky;bottom:-16px;margin:0 -16px -16px;padding:12px 16px;background:var(--surface);border-top:1px solid var(--line)}
+.pie-fijo .btn{width:100%}
+.chip:disabled{opacity:.6;cursor:default}

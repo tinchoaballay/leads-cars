@@ -53,6 +53,7 @@ type LeadPantalla = LeadLista & LeadResumen
 
 const CREDITO: Partial<Record<Credito, string>> = {
   porevaluar: 'Crédito por evaluar',
+  califica: 'Califica a crédito',
   financiera: 'Crédito: financiera',
   propio: 'Crédito: propio',
   no: 'No califica a crédito',

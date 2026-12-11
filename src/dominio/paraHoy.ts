@@ -15,7 +15,7 @@ function motivo(lead: Lead, config: ConfigScore, ahora: Date): Motivo | null {
   const tarea = proximaTarea(lead)
   if (tarea && tarea.vence_en < ahora) return 'vencida'
 
-  const califica = lead.credito === 'financiera' || lead.credito === 'propio'
+  const califica = lead.credito === 'califica' || lead.credito === 'financiera' || lead.credito === 'propio'
   if (califica && !lead.senales.includes('agendo') && ['nuevo', 'contactado', 'calificado'].includes(lead.etapa)) return 'credito'
 
   const horasSinContacto = (ahora.getTime() - lead.ultima_interaccion.getTime()) / 3600e3

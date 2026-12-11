@@ -59,7 +59,7 @@ export default function Resumen({ leads, config, esGerente, agencia }: {
       <Barras titulo="Leads por origen" filas={origenes.map((o) => [o, leads.filter((l) => l.origen === o).length])} />
       <Barras
         titulo="Demanda de crédito (leads abiertos)"
-        filas={([['Financiera', 'financiera'], ['Crédito propio', 'propio'], ['Por evaluar', 'porevaluar'], ['No califica', 'no'], ['No necesita', 'noneeds'], ['Sin clasificar', null]] as const)
+        filas={([['Califica (sin precisar)', 'califica'], ['Financiera', 'financiera'], ['Crédito propio', 'propio'], ['Por evaluar', 'porevaluar'], ['No califica', 'no'], ['No necesita', 'noneeds'], ['Sin clasificar', null]] as const)
           .map(([nombre, k]) => [nombre, abiertos.filter((l) => l.credito === k).length])}
       />
       {esGerente && (

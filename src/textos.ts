@@ -2,7 +2,7 @@ import type { Credito, Senal, Temperatura } from './dominio/tipos'
 
 export const TEMPERATURA: Record<Temperatura, string> = { frio: 'Frío', tibio: 'Tibio', caliente: 'Caliente' }
 export const CREDITOS: [Credito, string][] = [
-  ['noneeds', 'No necesita'], ['porevaluar', 'Por evaluar'], ['financiera', 'Parece calificar · financiera'],
+  ['noneeds', 'No necesita'], ['porevaluar', 'Por evaluar'], ['califica', 'Parece calificar'], ['financiera', 'Parece calificar · financiera'],
   ['propio', 'Parece calificar · crédito propio'], ['no', 'No califica'],
 ]
 export const MOTIVOS = ['Precio', 'Compró en otro lado', 'Sin financiación', 'No responde', 'Ya compró', 'Otro']
