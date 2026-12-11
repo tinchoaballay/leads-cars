@@ -72,16 +72,19 @@ Umbrales iniciales: tibio desde 31, caliente desde 66.
 * \[x] 11a. Reportes en PDF para el gerente (por período)
 * \[x] 11b. Importar leads desde CSV
 * \[x] 11c. Datos de ejemplo y "Empezar de cero" (gerente)
-* \[ ] 12. Email diario con "Para hoy" (opcional)
-* \[ ] 13. Analítica de uso, términos y privacidad (Ley 25.326), backups
-* \[ ] 14. Piloto con la primera agencia
+* \[x] 12. Hoja "Registrar" simplificada (5 estados)
+* \[x] 13. Nuevo lead con la misma hoja, DNI opcional y varios autos por lead
+* \[ ] 14. Email diario con "Para hoy" (opcional)
+* \[ ] 15. Analítica de uso, términos y privacidad (Ley 25.326), backups
+* \[ ] 16. Piloto con la primera agencia
 
 ## Estado actual
 
-Paso en curso: 11c completo y unido a main.
-Último commit: feat: datos de ejemplo y empezar de cero
-Pendiente inmediato: decidir el próximo paso (12 email diario, o ir a 13)
-Pendiente antes de que se registre gente de afuera: SMTP propio para los emails de Supabase
+Paso en curso: ninguno. 12 y 13 hechos; falta unirlos a `main`.
+Último commit: feat: nuevo lead con la hoja de Registrar, DNI y varios autos
+Pendiente inmediato: recorrer de punta a punta el flujo de una agencia nueva (registro, invitar vendedor, cargar leads, resumen, PDF) y preparar el piloto (paso 16)
+Pospuesto: paso 14 (email diario), paso 15 (términos, privacidad, analítica, backups) y SMTP propio. Se retoman después del piloto, o antes de que cargue datos reales una agencia ajena. Al pasar a datos reales, pasar Supabase a Pro (backups automáticos).
+Pendiente de seguridad: repositorio público; pasarlo a privado en GitHub (Settings → Danger Zone → Change visibility).
 
 ## Decisiones tomadas
 
@@ -104,6 +107,11 @@ Pendiente antes de que se registre gente de afuera: SMTP propio para los emails 
 * 2026-12-09: el importador (`src/ImportarCSV.tsx`, `src/dominio/csv.ts`) lee CSV de Excel en Windows-1252, reconoce orígenes escritos distinto (el resto va a "Otro" y queda en la nota) y acepta años de 1980 a 2035, igual que la base.
 * 2026-12-10: migración 0009: pestaña "Datos" (solo gerente, `src/Datos.tsx`). "Cargar datos de ejemplo" crea 12 leads marcados `es_ejemplo` y "Borrar datos de ejemplo" quita solo esos. "Empezar de cero" borra leads, clientes, tareas e historial de la agencia (se mantiene equipo, score y plan), pide escribir BORRAR y ofrece un respaldo CSV reimportable. Se descartó el borrado pedido por el vendedor con confirmación por mail: el vendedor no ve estas opciones.
 * 2026-12-10: nueva identidad visual (índigo + petróleo, fuentes Inter y Manrope) reemplaza `src/index.css`. Las variables de color se mantienen porque las usa `ImportarCSV.css`.
+* 2026-12-10: "Para hoy" usa tarjetas nuevas (`src/ParaHoy.tsx` y `src/index.css`): avatar con iniciales y color por temperatura, motivo destacado, vehículo y etapa, y acciones Registrar, WhatsApp y Llamar con íconos. La clase del motivo (`m-vencida`, `m-credito`, `m-caliente`, `m-hoy`, `m-sin_tarea`) define el color del borde.
+* 2026-12-10: el paso 15 (términos, privacidad, analítica, backups) y el email propio quedan pospuestos hasta después del piloto.
+* 2026-12-10: "Registrar" tiene 5 estados excluyentes (Sin respuesta, En charla / Cotizando, Visita / Test drive, Cerrado / Señado, Perdido). Visita pide Agendada o Ya vino; Cerrado pide Señó o Compró; Perdido pide motivo. Cada estado activa señales del score que ya existían (sin pesos nuevos), definido en `planDeRegistro` (`src/dominio/registrar.ts`). Chips "Deja usado" y "Con crédito" (A evaluar, Califica, No califica); "+ Más detalles" guarda Pidió precio, Dio presupuesto, Hizo una oferta y el medio. Compró y Perdido no agendan próximo contacto; Señó sugiere 3 días.
+* 2026-12-10: migración 0010: nuevo valor de crédito `califica` (sin precisar financiera o propio). "Para hoy" lo trata igual que financiera y propio; la ficha sigue permitiendo precisarlo.
+* 2026-12-10: migración 0011: `clientes.dni` (opcional, 6 a 9 números), tabla `lead_autos` (otros autos de interés, con las mismas reglas de visibilidad que las tareas y borrado permitido), `crear_lead` con DNI y autos, `registrar_actividad` con `auto_vendido` y `nuevo_lead` (crea el lead y registra en un solo paso). Si compró uno de los otros autos, ese pasa a ser el principal del lead y el anterior queda como otro auto. "+ Nuevo lead" usa la misma hoja de Registrar (`src/RegistroCampos.tsx`, compartida); si no se elige estado queda la tarea de primer contacto en 1 hora. El DNI también se importa y se respalda en CSV. Diseño original del paso 13: "+ Nuevo lead" abre la misma hoja que Registrar, con los datos del cliente arriba (nombre, teléfono, DNI opcional, auto y origen) y los 5 estados abajo. Cada lead puede tener varios autos: el actual queda como auto principal y se agrega una tabla de otros autos de interés; se muestra como "Corolla +2". Al cerrar la venta con varios autos se elige cuál compró. El DNI es un dato personal sensible: tenerlo en cuenta en el paso 15.
 
 ## Cómo retomar en una sesión nueva
 

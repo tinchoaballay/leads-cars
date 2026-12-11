@@ -5,6 +5,7 @@ import { normalizarTelefono } from './telefono'
 export const CAMPOS_CSV = [
   'nombre',
   'telefono',
+  'dni',
   'marca',
   'modelo',
   'anio',
@@ -33,6 +34,7 @@ export type ConsultaCSV = {
   nombre: string
   telefono: string
   telefonoNormalizado: string
+  dni: string
   marca: string
   modelo: string
   anio: string
@@ -76,6 +78,7 @@ const ALIAS: Record<CampoCSV, string[]> = {
     'numero',
     'numero de telefono',
   ],
+  dni: ['dni', 'documento', 'nro documento', 'numero de documento'],
   marca: ['marca', 'fabricante'],
   modelo: ['modelo', 'vehiculo', 'auto'],
   anio: ['anio', 'ano', 'año modelo', 'modelo año', 'year'],
@@ -281,6 +284,9 @@ export function mapearConsultasCSV(
       return
     }
 
+    // El DNI es opcional: si no parece un DNI, se ignora y no frena la fila.
+    const dniArchivo = obtener('dni').replace(/\D/g, '')
+    const dni = dniArchivo.length >= 6 && dniArchivo.length <= 9 ? dniArchivo : ''
     const anio = obtener('anio')
 
     if (anio) {
@@ -307,6 +313,7 @@ export function mapearConsultasCSV(
       nombre: nombre.trim(),
       telefono: telefono.trim(),
       telefonoNormalizado,
+      dni,
       marca: obtener('marca'),
       modelo: obtener('modelo'),
       anio,
@@ -349,7 +356,7 @@ export function agruparConsultasCSV(
 
 // Respaldo: mismas columnas que lee el importador, así se puede volver a cargar.
 export function armarCSV(filas: Record<string, string | number | null>[]): string {
-  const columnas = ['Nombre', 'Teléfono', 'Marca', 'Modelo', 'Año', 'Origen', 'Presupuesto', 'Forma de pago', 'Email', 'Notas']
+  const columnas = ['Nombre', 'Teléfono', 'DNI', 'Marca', 'Modelo', 'Año', 'Origen', 'Presupuesto', 'Forma de pago', 'Email', 'Notas']
   const celda = (v: string | number | null | undefined) => {
     const t = String(v ?? '')
     return /[";\r\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t

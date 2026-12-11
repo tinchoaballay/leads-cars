@@ -41,6 +41,7 @@ type ResumenImportacion = {
 const ETIQUETAS: Record<CampoCSV, string> = {
   nombre: 'Nombre del cliente',
   telefono: 'Teléfono',
+  dni: 'DNI',
   marca: 'Marca',
   modelo: 'Modelo',
   anio: 'Año',
@@ -327,6 +328,7 @@ export default function ImportarCSV({
     const datos: Record<string, unknown> = {
       nombre: consulta.nombre,
       telefono: normalizarTelefono(consulta.telefono),
+      dni: consulta.dni,
       marca: consulta.marca,
       modelo: consulta.modelo,
       anio: consulta.anio,

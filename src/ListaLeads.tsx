@@ -10,6 +10,8 @@ export type LeadLista = Lead & {
   cliente: string
   telefono: string
   auto: string
+  autoPrincipal: string
+  otrosAutos: { id: string; texto: string }[]
   vendedor: string
   vendedorId: string | null
   origen: string
@@ -58,7 +60,7 @@ export default function ListaLeads({
   const visibles = leads
     .filter((l) =>
       (!q ||
-        sinAcentos(`${l.cliente} ${l.auto}`).includes(q) ||
+        sinAcentos(`${l.cliente} ${l.autoPrincipal} ${l.otrosAutos.map((a) => a.texto).join(' ')}`).includes(q) ||
         (digitos.length > 2 && l.telefono.includes(digitos))) &&
       (!f.pago || l.formaPago === f.pago) &&
       (!f.credito || l.credito === (f.credito as Credito)) &&

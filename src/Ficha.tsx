@@ -13,7 +13,7 @@ async function traer(id: string) {
   const db = supabase!
   const [lead, config, perfiles] = await Promise.all([
     db.from('leads')
-      .select('*,clientes(nombre,telefono,email),tareas(id,tipo,vence_en,estado),eventos_score(senal,creado_en),actividades(id,tipo,resultado,nota,es_sistema,por,creada_en)')
+      .select('*,clientes(id,nombre,telefono,email,dni),lead_autos(id,marca,modelo,anio,creada_en),tareas(id,tipo,vence_en,estado),eventos_score(senal,creado_en),actividades(id,tipo,resultado,nota,es_sistema,por,creada_en)')
       .eq('id', id).single(),
     db.from('config_score').select('*').single(),
     db.from('perfiles').select('id,nombre'),
@@ -36,6 +36,9 @@ async function traer(id: string) {
       tareas: (f.tareas as (Omit<Tarea, 'vence_en'> & { vence_en: string })[]).map((t) => ({ ...t, vence_en: new Date(t.vence_en) })),
       cliente: f.clientes.nombre as string,
       auto: [f.marca, f.modelo, f.anio].filter(Boolean).join(' ') || 'Sin auto cargado',
+      otrosAutos: (f.lead_autos as { id: string; marca: string | null; modelo: string | null; anio: number | null; creada_en: string }[])
+        .sort((a, b) => a.creada_en.localeCompare(b.creada_en))
+        .map((a) => ({ id: a.id, texto: [a.marca, a.modelo, a.anio].filter(Boolean).join(' ') || 'Sin datos' })),
     },
   }
 }
@@ -96,6 +99,30 @@ export default function Ficha({ id, cerrar }: { id: string; cerrar: () => void }
     void editar({ que: 'auto', ...Object.fromEntries(new FormData(e.currentTarget)) })
   }
 
+  async function guardarDni(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const dni = String(new FormData(e.currentTarget).get('dni')).replace(/\D/g, '')
+    if (dni && (dni.length < 6 || dni.length > 9)) return setAviso('El DNI debe tener entre 6 y 9 números.')
+    const { error } = await supabase!.from('clientes').update({ dni: dni || null }).eq('id', f.clientes.id)
+    await listo(error, dni ? 'DNI guardado.' : 'DNI borrado.')
+  }
+
+  async function agregarAuto(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const d = new FormData(e.currentTarget)
+    const texto = (k: string) => String(d.get(k)).trim() || null
+    if (!texto('marca') && !texto('modelo')) return setAviso('Escribí al menos la marca o el modelo.')
+    const { error } = await supabase!.from('lead_autos').insert({
+      agencia_id: f.agencia_id, lead_id: id, marca: texto('marca'), modelo: texto('modelo'), anio: texto('anio') ? Number(texto('anio')) : null,
+    })
+    await listo(error, 'Auto agregado.')
+  }
+
+  async function quitarAuto(autoId: string) {
+    const { error } = await supabase!.from('lead_autos').delete().eq('id', autoId)
+    await listo(error, 'Auto quitado.')
+  }
+
   function guardarTemperatura(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const d = new FormData(e.currentTarget)
@@ -131,8 +158,8 @@ export default function Ficha({ id, cerrar }: { id: string; cerrar: () => void }
           <div className="fila">
             <div>
               <h1>{lead.cliente}</h1>
-              <div className="sub">{telefono}{f.clientes.email && ` · ${f.clientes.email}`}</div>
-              <div className="sub">{lead.auto}{f.presupuesto && ` · ${f.presupuesto}`}</div>
+              <div className="sub">{telefono}{f.clientes.dni && ` · DNI ${f.clientes.dni}`}{f.clientes.email && ` · ${f.clientes.email}`}</div>
+              <div className="sub">{lead.auto}{lead.otrosAutos.length > 0 && ` +${lead.otrosAutos.length}`}{f.presupuesto && ` · ${f.presupuesto}`}</div>
             </div>
             <button className="btn sm" onClick={cerrar}>Cerrar</button>
           </div>
@@ -183,6 +210,28 @@ export default function Ficha({ id, cerrar }: { id: string; cerrar: () => void }
               <input name="anio" type="number" min={1980} max={2035} placeholder="Año" aria-label="Año" defaultValue={f.anio ?? ''} />
             </div>
             <button className="btn sm">Guardar auto</button>
+          </form>
+
+          <div className="titulo">Otros autos que le interesan</div>
+          {lead.otrosAutos.map((a) => (
+            <div className="linea" key={a.id}>
+              <span>{a.texto}</span>
+              <button type="button" className="btn sm" aria-label={`Quitar ${a.texto}`} onClick={() => void quitarAuto(a.id)}>✕</button>
+            </div>
+          ))}
+          <form className="f" onSubmit={agregarAuto} key={lead.otrosAutos.length}>
+            <div className="auto">
+              <input name="marca" placeholder="Marca" aria-label="Marca del otro auto" />
+              <input name="modelo" placeholder="Modelo" aria-label="Modelo del otro auto" />
+              <input name="anio" type="number" min={1980} max={2035} placeholder="Año" aria-label="Año del otro auto" />
+            </div>
+            <button className="btn sm">Agregar auto</button>
+          </form>
+
+          <div className="titulo">DNI del cliente (opcional)</div>
+          <form className="f" onSubmit={guardarDni} key={f.clientes.dni ?? 'sin'}>
+            <input name="dni" inputMode="numeric" placeholder="Solo números" aria-label="DNI" defaultValue={f.clientes.dni ?? ''} />
+            <button className="btn sm">Guardar DNI</button>
           </form>
 
           <div className="titulo">Crédito</div>
@@ -268,7 +317,7 @@ export default function Ficha({ id, cerrar }: { id: string; cerrar: () => void }
         </div>
       </div>
       {registrando && (
-        <Registrar lead={lead} config={config} cerrar={() => setRegistrando(false)}
+        <Registrar lead={lead} config={config} otrosAutos={lead.otrosAutos} cerrar={() => setRegistrando(false)}
           guardado={(m) => { setRegistrando(false); setAviso(m); cargar() }} />
       )}
     </>

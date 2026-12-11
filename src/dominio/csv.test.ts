@@ -149,3 +149,12 @@ describe('respaldo', () => {
     expect(consultas[0]).toMatchObject({ nombre: 'Ana; "la" Pérez', anio: '2020', origen: 'Referido' })
   })
 })
+
+describe('DNI', () => {
+  it('se lee si parece un DNI y se ignora si no', () => {
+    const csv = leerCSV('Nombre;Teléfono;DNI\nAna;3815550101;30.123.456\nLuis;3815550102;abc\n')
+    const { consultas, errores } = mapearConsultasCSV(csv, csv.sugerencias)
+    expect(errores).toHaveLength(0)
+    expect(consultas.map((c) => c.dni)).toEqual(['30123456', ''])
+  })
+})

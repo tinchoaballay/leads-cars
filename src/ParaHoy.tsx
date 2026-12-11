@@ -47,6 +47,7 @@ type Fila = {
     estado: 'pendiente' | 'completada' | 'cancelada'
   }[]
   eventos_score: { senal: Senal }[]
+  lead_autos: { id: string; marca: string | null; modelo: string | null; anio: number | null }[]
 }
 
 type LeadPantalla = LeadLista & LeadResumen
@@ -132,7 +133,7 @@ async function traer() {
       db
         .from('leads')
         .select(
-          'id,etapa,credito,temperatura_manual,ultima_interaccion,marca,modelo,anio,vendedor_id,origen,forma_pago,motivo_perdida,creado_en,primer_contacto_en,importado,clientes(nombre,telefono),tareas(id,tipo,vence_en,estado),eventos_score(senal)'
+          'id,etapa,credito,temperatura_manual,ultima_interaccion,marca,modelo,anio,vendedor_id,origen,forma_pago,motivo_perdida,creado_en,primer_contacto_en,importado,clientes(nombre,telefono),lead_autos(id,marca,modelo,anio),tareas(id,tipo,vence_en,estado),eventos_score(senal)'
         )
         .order('creado_en', { ascending: false })
         .order('id')
@@ -168,9 +169,16 @@ async function traer() {
         })),
         cliente: f.clientes.nombre,
         telefono: f.clientes.telefono.replace(/\D/g, ''),
+        // En las tarjetas: el auto principal y cuántos otros le interesan ("Corolla +2").
         auto:
-          [f.marca, f.modelo, f.anio].filter(Boolean).join(' ') ||
-          'Sin vehículo',
+          ([f.marca, f.modelo, f.anio].filter(Boolean).join(' ') || 'Sin vehículo') +
+          (f.lead_autos.length ? ` +${f.lead_autos.length}` : ''),
+        autoPrincipal:
+          [f.marca, f.modelo, f.anio].filter(Boolean).join(' ') || 'Sin vehículo',
+        otrosAutos: f.lead_autos.map((a) => ({
+          id: a.id,
+          texto: [a.marca, a.modelo, a.anio].filter(Boolean).join(' ') || 'Sin datos',
+        })),
         vendedorId: f.vendedor_id,
         creado_en: new Date(f.creado_en),
         primer_contacto_en: f.primer_contacto_en
@@ -425,6 +433,7 @@ export default function ParaHoy({
         <Registrar
           lead={registrando}
           config={datos.config}
+          otrosAutos={registrando.otrosAutos}
           cerrar={() => setRegistrando(null)}
           guardado={(m) => {
             setRegistrando(null)
@@ -437,6 +446,7 @@ export default function ParaHoy({
       {cargando && (
         <NuevoLead
           esGerente={esGerente}
+          config={datos.config}
           cerrar={() => setCargando(false)}
           guardado={(m) => {
             setCargando(false)

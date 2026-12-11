@@ -8,7 +8,8 @@ type Conteo = { leads: number; clientes: number; ejemplo: number }
 type Fila = {
   origen: string; etapa: string; marca: string | null; modelo: string | null; anio: number | null
   presupuesto: string | null; forma_pago: string | null
-  clientes: { nombre: string; telefono: string; email: string | null }
+  clientes: { nombre: string; telefono: string; email: string | null; dni: string | null }
+  lead_autos: { marca: string | null; modelo: string | null; anio: number | null }[]
 }
 
 export default function Datos({ cambio }: { cambio: (mensaje: string) => void }) {
@@ -41,13 +42,15 @@ export default function Datos({ cambio }: { cambio: (mensaje: string) => void })
     setAviso('')
     try {
       const filas = await todo<Fila>((a, b) => db.from('leads')
-        .select('origen,etapa,marca,modelo,anio,presupuesto,forma_pago,clientes(nombre,telefono,email)')
+        .select('origen,etapa,marca,modelo,anio,presupuesto,forma_pago,clientes(nombre,telefono,email,dni),lead_autos(marca,modelo,anio)')
         .order('creado_en').order('id').range(a, b) as unknown as PromiseLike<{ data: Fila[] | null; error: { message: string } | null }>)
       const nombreEtapa = new Map<string, string>(ETAPAS)
       const texto = armarCSV(filas.map((f) => ({
-        Nombre: f.clientes.nombre, 'Teléfono': f.clientes.telefono, Marca: f.marca, Modelo: f.modelo, 'Año': f.anio,
+        Nombre: f.clientes.nombre, 'Teléfono': f.clientes.telefono, DNI: f.clientes.dni, Marca: f.marca, Modelo: f.modelo, 'Año': f.anio,
         Origen: f.origen, Presupuesto: f.presupuesto, 'Forma de pago': f.forma_pago, Email: f.clientes.email,
-        Notas: `Etapa: ${nombreEtapa.get(f.etapa) ?? f.etapa}`,
+        Notas: [`Etapa: ${nombreEtapa.get(f.etapa) ?? f.etapa}`,
+          f.lead_autos.length ? `Otros autos: ${f.lead_autos.map((a) => [a.marca, a.modelo, a.anio].filter(Boolean).join(' ')).join(', ')}` : '',
+        ].filter(Boolean).join('. '),
       })))
       // El BOM hace que Excel muestre bien las tildes.
       const url = URL.createObjectURL(new Blob(['﻿', texto], { type: 'text/csv;charset=utf-8' }))
