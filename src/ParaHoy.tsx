@@ -9,6 +9,7 @@ import Resumen from './Resumen'
 import PuntosScore from './ConfigScore'
 import ImportarCSV from './ImportarCSV'
 import Datos from './Datos'
+import Stock from './Stock'
 import type { LeadResumen } from './dominio/resumen'
 import { fechaHora, TEMPERATURA } from './textos'
 import { numeroWhatsApp } from './dominio/telefono'
@@ -211,7 +212,7 @@ export default function ParaHoy({
   const [cargando, setCargando] = useState(false)
   const [mensaje, setMensaje] = useState('')
   const [vista, setVista] = useState<
-    'hoy' | 'leads' | 'resumen' | 'score' | 'datos'
+    'hoy' | 'leads' | 'stock' | 'resumen' | 'score' | 'datos'
   >('hoy')
   const [ficha, setFicha] = useState<string | null>(null)
   const [registrando, setRegistrando] = useState<LeadPantalla | null>(null)
@@ -260,6 +261,7 @@ export default function ParaHoy({
           [
             ['hoy', 'Para hoy'],
             ['leads', 'Leads'],
+            ['stock', 'Stock'],
             ['resumen', 'Resumen'],
             ['score', 'Score'],
             ['datos', 'Datos'],
@@ -294,6 +296,8 @@ export default function ParaHoy({
           config={datos.config}
           esGerente={esGerente}
         />
+      ) : vista === 'stock' ? (
+        <Stock esGerente={esGerente} />
       ) : vista === 'datos' ? (
         <Datos cambio={(m) => { setMensaje(m); setVista('hoy'); cargar() }} />
       ) : vista === 'score' ? (

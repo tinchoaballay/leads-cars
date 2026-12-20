@@ -87,9 +87,9 @@ Umbrales iniciales: tibio desde 31, caliente desde 66.
 
 ## Estado actual
 
-Paso en curso: diseño de stock, catálogo y tienda (pasos 14 a 18). Todavía sin código.
-Último commit: feat: nuevo lead con la hoja de Registrar, DNI y varios autos
-Pendiente inmediato: arrancar por el paso 14. El piloto (paso 18) se lanza después de armar stock, vínculo con leads, tienda y compartir por WhatsApp.
+Paso en curso: 14 (stock interno). Código y migración 0012 entregados; falta que el dueño los pruebe y los una a `main`.
+Último commit: docs: diseño de stock, catálogo y tienda
+Pendiente inmediato: probar el paso 14 y seguir con el 15 (vincular leads con unidades). El piloto (paso 18) se lanza después de armar stock, vínculo con leads, tienda y compartir por WhatsApp.
 Pospuesto: paso 19 (términos y privacidad), paso 20 (email diario), paso 21 (analítica y backups) y SMTP propio. Se retoman después del piloto. Al pasar a datos reales, pasar Supabase a Pro (backups automáticos). Decisión del dueño (2026-12-19): el piloto sale sin términos ni política de privacidad; hasta entonces la tienda y el formulario solo se usan con agencias que conocen el piloto, y el formulario lleva una línea de aviso ("Al enviar, aceptás que la agencia te contacte").
 Pendiente de seguridad: repositorio público; pasarlo a privado en GitHub (Settings → Danger Zone → Change visibility).
 
@@ -125,7 +125,7 @@ Pendiente de seguridad: repositorio público; pasarlo a privado en GitHub (Setti
 
 Idea central: cada lead se vincula a una unidad real del stock, y las consultas de la tienda entran solas al CRM como leads de origen "Web propia".
 
-**Unidad** (`unidades`, una fila por auto físico): tipo (`usado` o `0km`), marca, modelo, versión, año, precio y moneda (ARS o USD, o "Consultar"), estado (`disponible`, `reservado`, `vendido`), publicada (sí/no), descripción, quién la cargó, fechas de alta y de venta.
+**Unidad** (`unidades`, una fila por auto físico): tipo (`usado` o `0km`), marca, modelo, versión, año, precio y moneda (ARS o USD, o "Consultar"), estado (`disponible`, `reservada`, `vendida`), publicada (sí/no), descripción, quién la cargó, fechas de alta y de venta.
 * Usado: marca, modelo, versión, año, kilometraje (obligatorio) y color.
 * 0 km: marca, modelo, versión y color.
 * El color se elige, en ambos tipos, de una paleta fija con muestra de color (Blanco, Negro, Gris, Plata, Rojo, Azul, Verde, Amarillo, Naranja, Bordó, Beige, Otro). No se escriben los nombres comerciales de cada marca.
@@ -153,6 +153,7 @@ Idea central: cada lead se vincula a una unidad real del stock, y las consultas 
 **Dominio:** de entrada se usan rutas dentro del dominio actual. Un dominio propio por agencia queda descartado. Más adelante, si se compra un dominio propio del producto, se puede pasar a subdominios (`agencia.midominio.com`).
 
 **Almacenamiento:** con fotos comprimidas (unos 200 KB cada una, 8 por unidad) entran unas 600 unidades por GB. El plan gratuito de Supabase da 1 GB. Con varias agencias activas hay que pasar a Pro.
+* 2026-12-19: migración 0012 (paso 14): tablas `unidades` y `unidad_fotos`, bucket público `unidades` en Storage (5 MB por archivo, JPG, PNG o WebP) y fecha de venta automática. Todo el equipo de la agencia carga y edita; solo el gerente borra unidades. Las fotos de cada agencia solo se pueden escribir en su carpeta `<agencia_id>/<unidad_id>/`. Pestaña "Stock" (`src/Stock.tsx`), reglas en `src/dominio/unidades.ts`, compresión de fotos en `src/fotos.ts` (lado largo 1600 px, JPEG 80, máximo 12 fotos por unidad). Estados con género femenino: `disponible`, `reservada`, `vendida`. Precio opcional (si falta se muestra "Consultar"), moneda USD o pesos. Color obligatorio, de la paleta fija, en usados y 0 km.
 
 ## Cómo retomar en una sesión nueva
 

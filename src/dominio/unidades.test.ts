@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest'
+import { FORM_VACIO, filaDeForm, formatearKm, formatearPrecio, leerNumero, validarUnidad, type FormUnidad } from './unidades'
+
+const usado: FormUnidad = { ...FORM_VACIO, marca: 'Toyota', modelo: 'Corolla', version: 'XEI', anio: '2021', km: '45.000', color: 'gris' }
+
+describe('unidades', () => {
+  it('lee números a la argentina', () => {
+    expect(leerNumero('15.000')).toBe(15000)
+    expect(leerNumero('15000,5')).toBe(15000.5)
+    expect(leerNumero('')).toBeNull()
+    expect(leerNumero('abc')).toBeNull()
+  })
+  it('un usado necesita kilometraje y un 0 km no', () => {
+    expect(validarUnidad(usado)).toBeNull()
+    expect(validarUnidad({ ...usado, km: '' })).toBe('Falta el kilometraje')
+    expect(validarUnidad({ ...usado, tipo: '0km', km: '' })).toBeNull()
+  })
+  it('pide marca, modelo, versión, año y color', () => {
+    expect(validarUnidad({ ...usado, marca: ' ' })).toBe('Falta la marca')
+    expect(validarUnidad({ ...usado, version: '' })).toBe('Falta la versión')
+    expect(validarUnidad({ ...usado, anio: '1975' })).toBe('El año debe estar entre 1980 y 2035')
+    expect(validarUnidad({ ...usado, color: '' })).toBe('Elegí el color')
+  })
+  it('el precio es opcional pero no puede ser inválido', () => {
+    expect(validarUnidad({ ...usado, precio: '' })).toBeNull()
+    expect(validarUnidad({ ...usado, precio: 'mucho' })).toBe('El precio no es válido')
+  })
+  it('arma la fila: un 0 km no guarda kilómetros', () => {
+    expect(filaDeForm(usado)).toMatchObject({ km: 45000, anio: 2021, precio: null, combustible: null })
+    expect(filaDeForm({ ...usado, tipo: '0km', km: '500' }).km).toBeNull()
+  })
+  it('da formato a precio y kilómetros', () => {
+    expect(formatearPrecio(15000, 'USD')).toBe('USD 15.000')
+    expect(formatearPrecio(12500000, 'ARS')).toBe('$ 12.500.000')
+    expect(formatearPrecio(null, 'USD')).toBe('Consultar')
+    expect(formatearKm('usado', 45000)).toBe('45.000 km')
+    expect(formatearKm('0km', null)).toBe('0 km')
+  })
+})

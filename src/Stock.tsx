@@ -1,0 +1,320 @@
+import { useCallback, useEffect, useState } from 'react'
+import { supabase } from './supabase'
+import { todo } from './todo'
+import { comprimirFoto } from './fotos'
+import {
+  COLORES, COMBUSTIBLES, ESTADOS_UNIDAD, FORM_VACIO, filaDeForm, formatearKm, formatearPrecio, MAX_FOTOS, TIPOS,
+  TRANSMISIONES, tituloUnidad, validarUnidad, type EstadoUnidad, type FormUnidad,
+} from './dominio/unidades'
+
+const MARCAS = ['Chevrolet', 'Citroën', 'Fiat', 'Ford', 'Honda', 'Hyundai', 'Jeep', 'Nissan', 'Peugeot', 'Renault', 'Toyota', 'Volkswagen']
+const BUCKET = 'unidades'
+
+type Foto = { id: string; ruta: string; orden: number }
+type Unidad = {
+  id: string; agencia_id: string; tipo: 'usado' | '0km'; marca: string; modelo: string; version: string; anio: number
+  km: number | null; color: string; combustible: string | null; transmision: string | null; precio: number | null
+  moneda: string; descripcion: string | null; estado: EstadoUnidad; publicada: boolean; unidad_fotos: Foto[]
+}
+
+const urlFoto = (ruta: string) => supabase!.storage.from(BUCKET).getPublicUrl(ruta).data.publicUrl
+const fotosOrdenadas = (u: Unidad) => [...u.unidad_fotos].sort((a, b) => a.orden - b.orden)
+const nombreColor = (c: string) => COLORES.find(([k]) => k === c)?.[1] ?? c
+
+export default function Stock({ esGerente }: { esGerente: boolean }) {
+  const db = supabase!
+  const [unidades, setUnidades] = useState<Unidad[] | null>(null)
+  const [agenciaId, setAgenciaId] = useState('')
+  const [error, setError] = useState('')
+  const [mensaje, setMensaje] = useState('')
+  const [abierta, setAbierta] = useState<Unidad | 'nueva' | null>(null)
+  const [estado, setEstado] = useState<'activas' | 'vendida' | 'todas'>('activas')
+  const [tipo, setTipo] = useState<'' | 'usado' | '0km'>('')
+  const [buscar, setBuscar] = useState('')
+
+  const cargar = useCallback(async () => {
+    try {
+      const [filas, perfil] = await Promise.all([
+        todo<Unidad>((a, b) => db.from('unidades').select('*,unidad_fotos(id,ruta,orden)').order('creada_en', { ascending: false }).order('id').range(a, b) as unknown as PromiseLike<{ data: Unidad[] | null; error: { message: string } | null }>),
+        db.from('perfiles').select('agencia_id').limit(1).single(),
+      ])
+      if (perfil.error) throw new Error(perfil.error.message)
+      setUnidades(filas)
+      setAgenciaId(perfil.data.agencia_id as string)
+      setError('')
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }, [db])
+
+  useEffect(() => { void cargar() }, [cargar])
+
+  if (error) return <div className="notice" role="alert">No pudimos cargar el stock: {error} <button className="btn sm" onClick={() => void cargar()}>Reintentar</button></div>
+  if (!unidades) return <p className="sub">Cargando…</p>
+
+  const q = buscar.trim().toLowerCase()
+  const visibles = unidades.filter((u) =>
+    (estado === 'todas' || (estado === 'vendida' ? u.estado === 'vendida' : u.estado !== 'vendida')) &&
+    (!tipo || u.tipo === tipo) &&
+    (!q || `${tituloUnidad(u)} ${nombreColor(u.color)}`.toLowerCase().includes(q)))
+  const activas = unidades.filter((u) => u.estado !== 'vendida').length
+
+  return (
+    <>
+      <div className="fila">
+        <div>
+          <h1>Stock</h1>
+          <p className="sub">{activas} {activas === 1 ? 'unidad' : 'unidades'} en venta</p>
+        </div>
+        <button className="btn p" onClick={() => setAbierta('nueva')}>+ Nueva unidad</button>
+      </div>
+
+      {mensaje && <div className="notice" role="status">{mensaje}</div>}
+
+      <div className="chips">
+        {([['activas', 'En venta'], ['vendida', 'Vendidas'], ['todas', 'Todas']] as const).map(([k, n]) => (
+          <button key={k} type="button" className="chip" aria-pressed={estado === k} onClick={() => setEstado(k)}>{n}</button>
+        ))}
+        {([['', 'Todos los tipos'], ['usado', 'Usados'], ['0km', '0 km']] as const).map(([k, n]) => (
+          <button key={k} type="button" className="chip" aria-pressed={tipo === k} onClick={() => setTipo(k)}>{n}</button>
+        ))}
+      </div>
+      <input type="search" placeholder="Buscar marca, modelo, color…" aria-label="Buscar en el stock" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
+
+      {visibles.length === 0 && (
+        <p className="sub">{unidades.length === 0 ? 'Todavía no cargaste ninguna unidad. Tocá "+ Nueva unidad".' : 'Ninguna unidad coincide con el filtro.'}</p>
+      )}
+
+      <div className="stock-lista">
+        {visibles.map((u) => {
+          const portada = fotosOrdenadas(u)[0]
+          return (
+            <button type="button" key={u.id} className="box unidad" onClick={() => setAbierta(u)}>
+              <span className="unidad-foto">
+                {portada ? <img src={urlFoto(portada.ruta)} alt="" loading="lazy" /> : <span className="sub">Sin foto</span>}
+              </span>
+              <span className="unidad-datos">
+                <b>{tituloUnidad(u)}</b>
+                <span className="sub">
+                  {[u.tipo === '0km' ? '0 km' : formatearKm(u.tipo, u.km), nombreColor(u.color), u.combustible, u.transmision].filter(Boolean).join(' · ')}
+                </span>
+                <span className="unidad-precio">{formatearPrecio(u.precio, u.moneda)}</span>
+                <span className="chips">
+                  <span className={`etiqueta ${u.estado}`}>{ESTADOS_UNIDAD.find(([k]) => k === u.estado)![1]}</span>
+                  {u.publicada && <span className="etiqueta">En la tienda</span>}
+                </span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+
+      {abierta && (
+        <FormularioUnidad
+          unidad={abierta === 'nueva' ? null : abierta}
+          agenciaId={agenciaId}
+          esGerente={esGerente}
+          cerrar={() => setAbierta(null)}
+          guardado={(m) => { setAbierta(null); setMensaje(m); void cargar() }}
+        />
+      )}
+    </>
+  )
+}
+
+function FormularioUnidad({ unidad, agenciaId, esGerente, cerrar, guardado }: {
+  unidad: Unidad | null
+  agenciaId: string
+  esGerente: boolean
+  cerrar: () => void
+  guardado: (mensaje: string) => void
+}) {
+  const db = supabase!
+  const [f, setF] = useState<FormUnidad>(() => unidad ? {
+    tipo: unidad.tipo, marca: unidad.marca, modelo: unidad.modelo, version: unidad.version, anio: String(unidad.anio),
+    km: unidad.km === null ? '' : String(unidad.km), color: unidad.color, combustible: unidad.combustible ?? '',
+    transmision: unidad.transmision ?? '', precio: unidad.precio === null ? '' : String(unidad.precio).replace('.', ','),
+    moneda: unidad.moneda as 'USD' | 'ARS', descripcion: unidad.descripcion ?? '', estado: unidad.estado, publicada: unidad.publicada,
+  } : FORM_VACIO)
+  const [existentes, setExistentes] = useState<Foto[]>(() => (unidad ? fotosOrdenadas(unidad) : []))
+  const [nuevas, setNuevas] = useState<{ blob: Blob; vista: string }[]>([])
+  const [aviso, setAviso] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  const poner = (c: Partial<FormUnidad>) => setF((x) => ({ ...x, ...c }))
+
+  async function elegirFotos(archivos: FileList | null) {
+    if (!archivos?.length) return
+    const lugar = MAX_FOTOS - existentes.length - nuevas.length
+    if (archivos.length > lugar) setAviso(`Entran como máximo ${MAX_FOTOS} fotos por unidad.`)
+    else setAviso('')
+    setOcupado(true)
+    try {
+      const listas: { blob: Blob; vista: string }[] = []
+      for (const a of Array.from(archivos).slice(0, Math.max(lugar, 0))) {
+        const blob = await comprimirFoto(a)
+        listas.push({ blob, vista: URL.createObjectURL(blob) })
+      }
+      setNuevas((n) => [...n, ...listas])
+    } catch (e) {
+      setAviso((e as Error).message)
+    }
+    setOcupado(false)
+  }
+
+  async function quitarExistente(foto: Foto) {
+    if (!window.confirm('¿Quitar esta foto?')) return
+    await db.storage.from(BUCKET).remove([foto.ruta])
+    const { error } = await db.from('unidad_fotos').delete().eq('id', foto.id)
+    if (error) return setAviso(error.message)
+    setExistentes((x) => x.filter((y) => y.id !== foto.id))
+  }
+
+  async function hacerPortada(foto: Foto) {
+    const orden = Math.min(...existentes.map((x) => x.orden)) - 1
+    const { error } = await db.from('unidad_fotos').update({ orden }).eq('id', foto.id)
+    if (error) return setAviso(error.message)
+    setExistentes((x) => x.map((y) => (y.id === foto.id ? { ...y, orden } : y)).sort((a, b) => a.orden - b.orden))
+  }
+
+  async function guardar() {
+    const problema = validarUnidad(f)
+    if (problema) return setAviso(problema)
+    setOcupado(true)
+    setAviso('')
+    const id = unidad?.id ?? crypto.randomUUID()
+    const { error } = unidad
+      ? await db.from('unidades').update(filaDeForm(f)).eq('id', id)
+      : await db.from('unidades').insert({ id, agencia_id: agenciaId, ...filaDeForm(f) })
+    if (error) { setOcupado(false); return setAviso(error.message) }
+
+    let fallaron = 0
+    let orden = existentes.length ? Math.max(...existentes.map((x) => x.orden)) + 1 : 0
+    for (const n of nuevas) {
+      const ruta = `${agenciaId}/${id}/${crypto.randomUUID()}.jpg`
+      const subida = await db.storage.from(BUCKET).upload(ruta, n.blob, { contentType: 'image/jpeg' })
+      const fila = subida.error ? null : await db.from('unidad_fotos').insert({ agencia_id: agenciaId, unidad_id: id, ruta, orden: orden++ })
+      if (subida.error || fila?.error) fallaron++
+    }
+    setOcupado(false)
+    guardado(fallaron
+      ? `Unidad guardada, pero no se pudieron subir ${fallaron} foto(s). Abrila y probá de nuevo.`
+      : unidad ? 'Cambios guardados.' : 'Unidad cargada.')
+  }
+
+  async function borrar() {
+    if (!unidad || !window.confirm(`¿Borrar ${tituloUnidad(unidad)}? Se borran también sus fotos y no se puede deshacer.`)) return
+    setOcupado(true)
+    if (existentes.length) await db.storage.from(BUCKET).remove(existentes.map((x) => x.ruta))
+    const { error } = await db.from('unidades').delete().eq('id', unidad.id)
+    setOcupado(false)
+    if (error) return setAviso(error.message)
+    guardado('Unidad borrada.')
+  }
+
+  return (
+    <div className="fondo">
+      <div className="hoja" role="dialog" aria-modal="true" aria-label={unidad ? 'Editar unidad' : 'Nueva unidad'}>
+        <div className="fila">
+          <h1>{unidad ? 'Editar unidad' : 'Nueva unidad'}</h1>
+          <button className="btn sm" type="button" onClick={cerrar}>Cerrar</button>
+        </div>
+
+        <div className="grilla">
+          {TIPOS.map(([k, n]) => (
+            <button type="button" key={k} className="pick" aria-pressed={f.tipo === k} onClick={() => poner({ tipo: k })}>{n}</button>
+          ))}
+        </div>
+
+        <div className="f">
+          <label>Marca<input list="marcas-stock" value={f.marca} onChange={(e) => poner({ marca: e.target.value })} autoComplete="off" /></label>
+          <datalist id="marcas-stock">{MARCAS.map((m) => <option key={m} value={m} />)}</datalist>
+          <label>Modelo<input value={f.modelo} onChange={(e) => poner({ modelo: e.target.value })} autoComplete="off" /></label>
+          <label>Versión<input value={f.version} onChange={(e) => poner({ version: e.target.value })} autoComplete="off" placeholder="Ej. XEI 2.0 CVT" /></label>
+          <div className="grilla">
+            <label>Año<input type="number" min={1980} max={2035} value={f.anio} onChange={(e) => poner({ anio: e.target.value })} /></label>
+            {f.tipo === 'usado' && (
+              <label>Kilómetros<input inputMode="numeric" value={f.km} onChange={(e) => poner({ km: e.target.value })} placeholder="45000" /></label>
+            )}
+          </div>
+        </div>
+
+        <div className="titulo">Color</div>
+        <div className="colores" role="radiogroup" aria-label="Color">
+          {COLORES.map(([k, n, hex]) => (
+            <button type="button" key={k} role="radio" aria-checked={f.color === k} className="color" onClick={() => poner({ color: k })}>
+              <span className="muestra" style={{ background: hex }} />{n}
+            </button>
+          ))}
+        </div>
+
+        <div className="f">
+          <div className="grilla">
+            <label>Combustible
+              <select value={f.combustible} onChange={(e) => poner({ combustible: e.target.value })}>
+                <option value="">—</option>{COMBUSTIBLES.map((c) => <option key={c}>{c}</option>)}
+              </select>
+            </label>
+            <label>Transmisión
+              <select value={f.transmision} onChange={(e) => poner({ transmision: e.target.value })}>
+                <option value="">—</option>{TRANSMISIONES.map((c) => <option key={c}>{c}</option>)}
+              </select>
+            </label>
+          </div>
+          <div className="grilla">
+            <label>Precio (opcional)<input inputMode="numeric" value={f.precio} onChange={(e) => poner({ precio: e.target.value })} placeholder="15000" /></label>
+            <label>Moneda
+              <select value={f.moneda} onChange={(e) => poner({ moneda: e.target.value as 'USD' | 'ARS' })}>
+                <option value="USD">Dólares (USD)</option><option value="ARS">Pesos ($)</option>
+              </select>
+            </label>
+          </div>
+          <label>Descripción (opcional)<textarea rows={3} value={f.descripcion} onChange={(e) => poner({ descripcion: e.target.value })} placeholder="Equipamiento, estado, service al día…" /></label>
+        </div>
+
+        <div className="titulo">Fotos ({existentes.length + nuevas.length}/{MAX_FOTOS})</div>
+        <div className="fotos">
+          {existentes.map((x, i) => (
+            <div className="foto" key={x.id}>
+              <img src={urlFoto(x.ruta)} alt="" />
+              {i === 0 ? <span className="etiqueta portada">Portada</span> : <button type="button" className="btn sm" onClick={() => void hacerPortada(x)}>Portada</button>}
+              <button type="button" className="btn sm" aria-label="Quitar foto" onClick={() => void quitarExistente(x)}>✕</button>
+            </div>
+          ))}
+          {nuevas.map((x, i) => (
+            <div className="foto" key={x.vista}>
+              <img src={x.vista} alt="" />
+              {!existentes.length && i === 0 && <span className="etiqueta portada">Portada</span>}
+              <button type="button" className="btn sm" aria-label="Quitar foto" onClick={() => setNuevas((n) => n.filter((_, j) => j !== i))}>✕</button>
+            </div>
+          ))}
+        </div>
+        {existentes.length + nuevas.length < MAX_FOTOS && (
+          <label className="btn subir">
+            + Agregar fotos
+            <input type="file" accept="image/*" multiple hidden disabled={ocupado} onChange={(e) => { void elegirFotos(e.target.files); e.target.value = '' }} />
+          </label>
+        )}
+
+        {unidad && (
+          <>
+            <div className="titulo">Estado</div>
+            <div className="grilla tres">
+              {ESTADOS_UNIDAD.map(([k, n]) => (
+                <button type="button" key={k} className="pick" aria-pressed={f.estado === k} onClick={() => poner({ estado: k })}>{n}</button>
+              ))}
+            </div>
+          </>
+        )}
+        <label className="chk">
+          <input type="checkbox" checked={f.publicada} onChange={(e) => poner({ publicada: e.target.checked })} /> Publicar en la tienda web (se activa en un próximo paso)
+        </label>
+
+        {aviso && <div className="notice" role="alert">{aviso}</div>}
+        <div className="pie-fijo">
+          <button className="btn p big" onClick={() => void guardar()} disabled={ocupado}>{ocupado ? 'Guardando…' : 'Guardar'}</button>
+          {unidad && esGerente && <button className="btn sm borrar" type="button" onClick={() => void borrar()} disabled={ocupado}>Borrar unidad</button>}
+        </div>
+      </div>
+    </div>
+  )
+}
