@@ -14,8 +14,10 @@ Cada agencia tiene vendedores y un gerente. El producto se prueba como piloto en
 
 Incluye: leads, clientes, tareas, registro de actividad, score y temperatura, lista "Para hoy",
 tablero por etapas, resumen, configuración de puntos del score (gerente).
-**No incluye:** stock, sitio web público, cotizaciones, créditos, integraciones con APIs externas,
-app móvil nativa, PWA instalable.
+Desde diciembre de 2026 también: stock de unidades (usados y 0 km), catálogo y tienda web pública por agencia
+(ver "Stock, catálogo y tienda: diseño").
+**No incluye:** cotizaciones, créditos, integraciones con APIs externas, importar stock desde CSV,
+dominio propio por agencia, app móvil nativa, PWA instalable.
 Los botones de WhatsApp y llamada son enlaces directos (wa.me, tel:).
 
 ## Fuente de verdad del comportamiento
@@ -74,16 +76,21 @@ Umbrales iniciales: tibio desde 31, caliente desde 66.
 * \[x] 11c. Datos de ejemplo y "Empezar de cero" (gerente)
 * \[x] 12. Hoja "Registrar" simplificada (5 estados)
 * \[x] 13. Nuevo lead con la misma hoja, DNI opcional y varios autos por lead
-* \[ ] 14. Email diario con "Para hoy" (opcional)
-* \[ ] 15. Analítica de uso, términos y privacidad (Ley 25.326), backups
-* \[ ] 16. Piloto con la primera agencia
+* \[ ] 14. Stock interno: unidades, fotos y estados (usados y 0 km)
+* \[ ] 15. Vincular leads con unidades (estados automáticos, reportes de stock)
+* \[ ] 16. Tienda pública por agencia y formulario de consulta que crea el lead
+* \[ ] 17. Compartir una unidad por WhatsApp
+* \[ ] 18. Piloto con la primera agencia
+* \[ ] 19. Términos y privacidad (Ley 25.326), después del piloto y antes de abrir a agencias ajenas
+* \[ ] 20. Email diario con "Para hoy" (opcional)
+* \[ ] 21. Analítica de uso y backups
 
 ## Estado actual
 
-Paso en curso: ninguno. 12 y 13 hechos; falta unirlos a `main`.
+Paso en curso: diseño de stock, catálogo y tienda (pasos 14 a 18). Todavía sin código.
 Último commit: feat: nuevo lead con la hoja de Registrar, DNI y varios autos
-Pendiente inmediato: recorrer de punta a punta el flujo de una agencia nueva (registro, invitar vendedor, cargar leads, resumen, PDF) y preparar el piloto (paso 16)
-Pospuesto: paso 14 (email diario), paso 15 (términos, privacidad, analítica, backups) y SMTP propio. Se retoman después del piloto, o antes de que cargue datos reales una agencia ajena. Al pasar a datos reales, pasar Supabase a Pro (backups automáticos).
+Pendiente inmediato: arrancar por el paso 14. El piloto (paso 18) se lanza después de armar stock, vínculo con leads, tienda y compartir por WhatsApp.
+Pospuesto: paso 19 (términos y privacidad), paso 20 (email diario), paso 21 (analítica y backups) y SMTP propio. Se retoman después del piloto. Al pasar a datos reales, pasar Supabase a Pro (backups automáticos). Decisión del dueño (2026-12-19): el piloto sale sin términos ni política de privacidad; hasta entonces la tienda y el formulario solo se usan con agencias que conocen el piloto, y el formulario lleva una línea de aviso ("Al enviar, aceptás que la agencia te contacte").
 Pendiente de seguridad: repositorio público; pasarlo a privado en GitHub (Settings → Danger Zone → Change visibility).
 
 ## Decisiones tomadas
@@ -112,6 +119,40 @@ Pendiente de seguridad: repositorio público; pasarlo a privado en GitHub (Setti
 * 2026-12-10: "Registrar" tiene 5 estados excluyentes (Sin respuesta, En charla / Cotizando, Visita / Test drive, Cerrado / Señado, Perdido). Visita pide Agendada o Ya vino; Cerrado pide Señó o Compró; Perdido pide motivo. Cada estado activa señales del score que ya existían (sin pesos nuevos), definido en `planDeRegistro` (`src/dominio/registrar.ts`). Chips "Deja usado" y "Con crédito" (A evaluar, Califica, No califica); "+ Más detalles" guarda Pidió precio, Dio presupuesto, Hizo una oferta y el medio. Compró y Perdido no agendan próximo contacto; Señó sugiere 3 días.
 * 2026-12-10: migración 0010: nuevo valor de crédito `califica` (sin precisar financiera o propio). "Para hoy" lo trata igual que financiera y propio; la ficha sigue permitiendo precisarlo.
 * 2026-12-10: migración 0011: `clientes.dni` (opcional, 6 a 9 números), tabla `lead_autos` (otros autos de interés, con las mismas reglas de visibilidad que las tareas y borrado permitido), `crear_lead` con DNI y autos, `registrar_actividad` con `auto_vendido` y `nuevo_lead` (crea el lead y registra en un solo paso). Si compró uno de los otros autos, ese pasa a ser el principal del lead y el anterior queda como otro auto. "+ Nuevo lead" usa la misma hoja de Registrar (`src/RegistroCampos.tsx`, compartida); si no se elige estado queda la tarea de primer contacto en 1 hora. El DNI también se importa y se respalda en CSV. Diseño original del paso 13: "+ Nuevo lead" abre la misma hoja que Registrar, con los datos del cliente arriba (nombre, teléfono, DNI opcional, auto y origen) y los 5 estados abajo. Cada lead puede tener varios autos: el actual queda como auto principal y se agrega una tabla de otros autos de interés; se muestra como "Corolla +2". Al cerrar la venta con varios autos se elige cuál compró. El DNI es un dato personal sensible: tenerlo en cuenta en el paso 15.
+* 2026-12-19: se amplía el alcance: stock, catálogo y tienda web pública, incluidos en el plan de todas las agencias (no es un extra pago). Decididos: unidades usadas y 0 km multimarca; cargan el gerente y los vendedores, desde cualquier dispositivo; la patente no se pide; no se importa stock por CSV; no hay dominio propio por agencia.
+
+## Stock, catálogo y tienda: diseño
+
+Idea central: cada lead se vincula a una unidad real del stock, y las consultas de la tienda entran solas al CRM como leads de origen "Web propia".
+
+**Unidad** (`unidades`, una fila por auto físico): tipo (`usado` o `0km`), marca, modelo, versión, año, precio y moneda (ARS o USD, o "Consultar"), estado (`disponible`, `reservado`, `vendido`), publicada (sí/no), descripción, quién la cargó, fechas de alta y de venta.
+* Usado: marca, modelo, versión, año, kilometraje (obligatorio) y color.
+* 0 km: marca, modelo, versión y color.
+* El color se elige, en ambos tipos, de una paleta fija con muestra de color (Blanco, Negro, Gris, Plata, Rojo, Azul, Verde, Amarillo, Naranja, Bordó, Beige, Otro). No se escriben los nombres comerciales de cada marca.
+* Combustible y transmisión opcionales. No se guarda la patente.
+* Fotos en `unidad_fotos` (ruta en Storage y orden). Se comprimen en el navegador antes de subir (lado largo 1600 px, calidad 80). Cada agencia solo escribe en su carpeta.
+* Las reglas de acceso son por agencia: gerente y vendedores cargan y editan.
+
+**Vínculo con leads:** `leads.unidad_id` y `lead_autos.unidad_id` (opcionales, `on delete set null`). Al cargar un lead se puede elegir una unidad del stock (completa marca, modelo y año) o dejar texto libre.
+* "Señó" pasa la unidad a reservado; "Compró", a vendido con fecha de venta.
+* "Perdido" con la unidad reservada por ese lead la libera.
+* Si la unidad tiene otros leads abiertos, se avisa en la ficha.
+* Reportes nuevos: días en stock, leads por unidad y unidades sin consultas.
+
+**Tienda pública:** `/tienda/<slug-de-la-agencia>` y `/tienda/<slug>/<unidad>`, sin login. Se agrega `slug`, `whatsapp` y `mostrar_precios` a la agencia.
+* Muestra solo las unidades publicadas, disponibles o reservadas (con la marca "Reservado").
+* Los datos salen por funciones de la base que devuelven únicamente campos públicos. Nunca precio de costo, notas ni datos de leads.
+* Formulario de consulta (nombre, teléfono, mensaje) por una función que crea cliente y lead de origen "Web propia" con la unidad vinculada, asignado al gerente. Aviso de contacto en el formulario. Protecciones: campo trampa, límite de consultas por teléfono y por agencia, validación del teléfono.
+* El botón de WhatsApp abre `wa.me` con un mensaje armado con la unidad.
+* Al ser una página renderizada en el navegador, los enlaces compartidos no muestran vista previa con foto. Si hace falta, se resuelve después con una función de Vercel que genere las etiquetas de vista previa.
+* Es preciso agregar el archivo de reglas de Vercel para que las rutas de la tienda carguen la misma aplicación.
+* Términos y privacidad completos quedan para el paso 19, después del piloto.
+
+**Compartir por WhatsApp (paso 18):** botón en la unidad que abre `wa.me` con título, año, kilómetros, precio y el enlace de la tienda.
+
+**Dominio:** de entrada se usan rutas dentro del dominio actual. Un dominio propio por agencia queda descartado. Más adelante, si se compra un dominio propio del producto, se puede pasar a subdominios (`agencia.midominio.com`).
+
+**Almacenamiento:** con fotos comprimidas (unos 200 KB cada una, 8 por unidad) entran unas 600 unidades por GB. El plan gratuito de Supabase da 1 GB. Con varias agencias activas hay que pasar a Pro.
 
 ## Cómo retomar en una sesión nueva
 
