@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { todo } from './todo'
 import { ETAPAS } from './dominio/tipos'
+import ConfigTienda from './ConfigTienda'
 import { comprimirFoto, urlFoto } from './fotos'
 import {
   COLORES, COMBUSTIBLES, diasEnStock, ESTADOS_UNIDAD, FORM_VACIO, filaDeForm, formatearKm, formatearPrecio, MAX_FOTOS, TIPOS,
@@ -35,6 +36,7 @@ export default function Stock({ esGerente }: { esGerente: boolean }) {
   const [buscar, setBuscar] = useState('')
   const [consultas, setConsultas] = useState<Map<string, Consulta>>(new Map())
   const [sinConsultas, setSinConsultas] = useState(false)
+  const [tienda, setTienda] = useState(false)
 
   const cargar = useCallback(async () => {
     try {
@@ -75,7 +77,10 @@ export default function Stock({ esGerente }: { esGerente: boolean }) {
           <h1>Stock</h1>
           <p className="sub">{activas} {activas === 1 ? 'unidad' : 'unidades'} en venta</p>
         </div>
-        <button className="btn p" onClick={() => setAbierta('nueva')}>+ Nueva unidad</button>
+        <div className="acciones">
+          {esGerente && <button className="btn" onClick={() => setTienda(true)}>Mi tienda</button>}
+          <button className="btn p" onClick={() => setAbierta('nueva')}>+ Nueva unidad</button>
+        </div>
       </div>
 
       {mensaje && <div className="notice" role="status">{mensaje}</div>}
@@ -121,6 +126,8 @@ export default function Stock({ esGerente }: { esGerente: boolean }) {
           )
         })}
       </div>
+
+      {tienda && <ConfigTienda cerrar={() => setTienda(false)} />}
 
       {abierta && (
         <FormularioUnidad
@@ -351,7 +358,7 @@ function FormularioUnidad({ unidad, agenciaId, esGerente, cerrar, guardado }: {
           </>
         )}
         <label className="chk">
-          <input type="checkbox" checked={f.publicada} onChange={(e) => poner({ publicada: e.target.checked })} /> Publicar en la tienda web (se activa en un próximo paso)
+          <input type="checkbox" checked={f.publicada} onChange={(e) => poner({ publicada: e.target.checked })} /> Publicar en la tienda web
         </label>
 
         {aviso && <div className="notice" role="alert">{aviso}</div>}
