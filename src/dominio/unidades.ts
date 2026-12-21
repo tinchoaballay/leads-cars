@@ -13,6 +13,7 @@ export const COLORES: [string, string, string][] = [
 ]
 export const COMBUSTIBLES = ['Nafta', 'Diésel', 'GNC', 'Híbrido', 'Eléctrico']
 export const TRANSMISIONES = ['Manual', 'Automática']
+export const MARCAS = ['Chevrolet', 'Citroën', 'Fiat', 'Ford', 'Honda', 'Hyundai', 'Jeep', 'Nissan', 'Peugeot', 'Renault', 'Toyota', 'Volkswagen']
 export const MAX_FOTOS = 12
 
 // Carrocería: la categoría principal. Puertas: dato aparte (sirve sobre todo para hatchback de 3 o 5).

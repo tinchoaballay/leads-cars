@@ -10,6 +10,7 @@ import PuntosScore from './ConfigScore'
 import ImportarCSV from './ImportarCSV'
 import Datos from './Datos'
 import Stock from './Stock'
+import Oportunidades from './Oportunidades'
 import type { LeadResumen } from './dominio/resumen'
 import { fechaHora, TEMPERATURA } from './textos'
 import { numeroWhatsApp } from './dominio/telefono'
@@ -315,6 +316,7 @@ export default function ParaHoy({
         />
       ) : (
         <>
+          <Oportunidades leads={datos.leads} abrir={(id) => { setMensaje(''); setFicha(id) }} />
           <div>
             <h1>Para hoy</h1>
             <p className="sub">

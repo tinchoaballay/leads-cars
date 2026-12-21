@@ -352,3 +352,7 @@ button.box.unidad:hover{box-shadow:var(--shadow-md);border-color:color-mix(in sr
 .btn.subir{cursor:pointer;text-align:center}
 .grilla.tres{grid-template-columns:repeat(3,1fr)}
 .pie-fijo .borrar{margin-top:8px;color:var(--bad);width:100%}
+
+/* Oportunidades */
+.oportunidades{display:flex;flex-direction:column;gap:10px}
+.oportunidad{display:flex;flex-direction:column;gap:6px;padding-top:10px;border-top:1px solid var(--line)}

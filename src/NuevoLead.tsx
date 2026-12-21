@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from './supabase'
 import RegistroCampos from './RegistroCampos'
 import CamposAuto from './CamposAuto'
+import { FormularioInteres } from './Intereses'
+import { estaVacio, filaDeInteres, INTERES_VACIO, validarInteres, type FormInteres } from './dominio/intereses'
 import { AUTO_LEAD_VACIO, leerNumero, type AutoLead } from './dominio/unidades'
 import { armarRegistro, registroInicial } from './dominio/armarRegistro'
 import { normalizarTelefono } from './dominio/telefono'
@@ -30,6 +32,7 @@ export default function NuevoLead({ esGerente, config, cerrar, guardado }: {
   const [dup, setDup] = useState<Duplicado | null>(null)
   const [eleccion, setEleccion] = useState<'agregar' | 'nuevo'>('agregar')
   const [autos, setAutos] = useState<AutoLead[]>([{ ...AUTO_LEAD_VACIO }])
+  const [interes, setInteres] = useState<FormInteres>(INTERES_VACIO)
   const [form, setForm] = useState(() => registroInicial(LEAD_NUEVO))
   const [vendedores, setVendedores] = useState<Persona[]>([])
   const [yo, setYo] = useState('')
@@ -70,6 +73,11 @@ export default function NuevoLead({ esGerente, config, cerrar, guardado }: {
     const monto = leerNumero(f.presupuesto_monto ?? '')
     if ((f.presupuesto_monto ?? '').trim() && (monto === null || monto < 0)) return setAviso('El presupuesto no es válido.')
 
+    if (!estaVacio(interes)) {
+      const problema = validarInteres(interes)
+      if (problema) return setAviso(problema)
+    }
+
     let registro: Record<string, unknown> | null = null
     if (form.estado) {
       const r = armarRegistro({ ...LEAD_NUEVO, senales: form.usado ? ['usado'] : [] }, form, config, f.nombre)
@@ -81,7 +89,7 @@ export default function NuevoLead({ esGerente, config, cerrar, guardado }: {
     const [principal, ...otros] = autos
     setOcupado(true)
     setAviso('')
-    const { error } = await db.rpc('nuevo_lead', {
+    const { data: leadId, error } = await db.rpc('nuevo_lead', {
       d: {
         ...f,
         presupuesto_monto: monto === null ? '' : String(monto),
@@ -94,9 +102,19 @@ export default function NuevoLead({ esGerente, config, cerrar, guardado }: {
         registro,
       },
     })
+    if (error) {
+      setOcupado(false)
+      return setAviso(error.message)
+    }
+    // Lo que busca se guarda aparte; si fallara, el lead ya está y se puede completar desde la ficha.
+    let sinInteres = false
+    if (!estaVacio(interes) && leadId) {
+      const { error: e2 } = await db.from('lead_intereses').insert({ lead_id: leadId as string, ...filaDeInteres(interes) })
+      sinInteres = !!e2
+    }
     setOcupado(false)
-    if (error) return setAviso(error.message)
     try { localStorage.setItem('origen', f.origen) } catch { /* sin almacenamiento */ }
+    if (sinInteres) return guardado('El lead se guardó, pero no pudimos guardar lo que busca. Agregalo desde su ficha.')
     guardado(agregar ? 'Consulta agregada al lead existente.'
       : registro ? 'Lead guardado y registrado.'
       : 'Listo. Quedó una tarea de primer contacto en 1 hora.')
@@ -140,6 +158,11 @@ export default function NuevoLead({ esGerente, config, cerrar, guardado }: {
             </div>
           ))}
           <button type="button" className="link" onClick={() => setAutos((a) => [...a, { ...AUTO_LEAD_VACIO }])}>+ Agregar otro auto</button>
+          <details>
+            <summary>¿Busca un tipo de auto? (opcional)</summary>
+            <p className="sub">Si todavía no sabe cuál quiere, anotá qué busca y te avisamos cuando entre una unidad que le encaje.</p>
+            <FormularioInteres valor={interes} cambiar={setInteres} />
+          </details>
 
           <label>
             ¿Por dónde llegó?

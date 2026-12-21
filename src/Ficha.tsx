@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from './supabase'
 import Registrar from './Registrar'
 import CamposAuto from './CamposAuto'
+import { QueBusca } from './Intereses'
 import { enlaceCompartir, mensajeCompartir, rutaTienda } from './dominio/tienda'
 import { AUTO_LEAD_VACIO, leerNumero, tituloUnidad, type AutoLead, type EstadoUnidad } from './dominio/unidades'
 import { proximaTarea } from './dominio/paraHoy'
@@ -268,6 +269,8 @@ export default function Ficha({ id, cerrar }: { id: string; cerrar: () => void }
             </div>
           ))}
           <EditorAuto key={lead.otrosAutos.length} inicial={AUTO_LEAD_VACIO} boton="Agregar auto" etiqueta=" del otro auto" guardar={(a) => void agregarAuto(a)} />
+
+          <QueBusca leadId={id} telefono={telefono} tienda={tienda} cerrado={!abierto} />
 
           <div className="titulo">Presupuesto</div>
           <form className="f" onSubmit={guardarPresupuesto} key={`${f.presupuesto_monto}|${f.presupuesto_moneda}`}>
