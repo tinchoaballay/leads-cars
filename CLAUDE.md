@@ -163,6 +163,8 @@ Idea central: cada lead se vincula a una unidad real del stock, y las consultas 
 
 * 2026-12-20: paso 17 (sin migración): botón "Compartir por WhatsApp" en la hoja de cada unidad de Stock (abre WhatsApp para elegir contacto) y "Enviarle esta unidad por WhatsApp" en la Ficha del lead (va directo al cliente). El mensaje lleva título, kilómetros, precio (si la agencia muestra precios) y el enlace de la tienda; si la unidad no está publicada va sin enlace y se avisa. Reglas en `src/dominio/tienda.ts` (`mensajeCompartir`, `enlaceCompartir`).
 
+* 2026-12-21: inteligencia comercial, paso A (categorías), rama `inteligencia-categorias`, migración 0015 (aditiva): `unidades.carroceria` (hatchback, sedan, suv, pickup, utilitario, monovolumen, coupe, cabrio) y `unidades.puertas` (2 a 5, opcional). En la base son opcionales para no romper unidades ya cargadas; la app pide la carrocería en las unidades nuevas o al editar. Stock: selector de carrocería en el formulario, filtro por carrocería con "Sin categoría", etiqueta "Falta categoría", la categoría en la tarjeta. Selector de unidades y tienda pública (filtros por carrocería solo con las categorías presentes, y la ficha) la usan también. `tienda_datos` devuelve carrocería y puertas. Siguiente (paso B): tabla de intereses del lead (carrocería, rango de años, puertas, usado o 0 km, y opcionales marca, transmisión, combustible; presupuesto solo si la moneda coincide, sin tipo de cambio), oportunidades (una por par lead y unidad, solo leads abiertos, el vendedor ve las suyas), tarjetas en "Para hoy" y cruce inverso en la ficha ("ya tenés N unidades que le encajan").
+
 ## Cómo retomar en una sesión nueva
 
 1. Abrir la carpeta en VS Code con Claude Code, o pegar este archivo como primer mensaje.

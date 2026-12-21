@@ -4,11 +4,11 @@ import { supabase } from './supabase'
 import { todo } from './todo'
 import { urlFoto } from './fotos'
 import {
-  ESTADOS_UNIDAD, formatearKm, formatearPrecio, tituloUnidad, type EstadoUnidad,
+  categoriaUnidad, ESTADOS_UNIDAD, formatearKm, formatearPrecio, tituloUnidad, type EstadoUnidad,
 } from './dominio/unidades'
 
 type Fila = {
-  id: string; tipo: 'usado' | '0km'; marca: string; modelo: string; version: string; anio: number; km: number | null
+  id: string; tipo: 'usado' | '0km'; marca: string; modelo: string; version: string; anio: number; km: number | null; carroceria: string | null; puertas: number | null
   precio: number | null; moneda: string; estado: EstadoUnidad; unidad_fotos: { ruta: string; orden: number }[]
 }
 export type UnidadElegida = Pick<Fila, 'id' | 'marca' | 'modelo' | 'version' | 'anio'>
@@ -21,13 +21,13 @@ export default function SelectorUnidad({ elegir, cerrar }: { elegir: (u: UnidadE
   const [buscar, setBuscar] = useState('')
 
   useEffect(() => {
-    todo<Fila>((a, b) => db.from('unidades').select('id,tipo,marca,modelo,version,anio,km,precio,moneda,estado,unidad_fotos(ruta,orden)')
+    todo<Fila>((a, b) => db.from('unidades').select('id,tipo,marca,modelo,version,anio,km,carroceria,puertas,precio,moneda,estado,unidad_fotos(ruta,orden)')
       .neq('estado', 'vendida').order('creada_en', { ascending: false }).order('id').range(a, b) as unknown as PromiseLike<{ data: Fila[] | null; error: { message: string } | null }>)
       .then(setFilas).catch((e: Error) => setError(e.message))
   }, [db])
 
   const q = buscar.trim().toLowerCase()
-  const visibles = (filas ?? []).filter((u) => !q || tituloUnidad(u).toLowerCase().includes(q))
+  const visibles = (filas ?? []).filter((u) => !q || `${tituloUnidad(u)} ${categoriaUnidad(u.carroceria, u.puertas)}`.toLowerCase().includes(q))
 
   return createPortal(
     <div className="fondo" style={{ zIndex: 30 }}>
@@ -48,7 +48,7 @@ export default function SelectorUnidad({ elegir, cerrar }: { elegir: (u: UnidadE
                 <span className="unidad-foto">{portada ? <img src={urlFoto(portada.ruta)} alt="" loading="lazy" /> : <span className="sub">Sin foto</span>}</span>
                 <span className="unidad-datos">
                   <b>{tituloUnidad(u)}</b>
-                  <span className="sub">{formatearKm(u.tipo, u.km)}</span>
+                  <span className="sub">{[categoriaUnidad(u.carroceria, u.puertas), formatearKm(u.tipo, u.km)].filter(Boolean).join(' · ')}</span>
                   <span className="unidad-precio">{formatearPrecio(u.precio, u.moneda)}</span>
                   <span className="chips"><span className={`etiqueta ${u.estado}`}>{ESTADOS_UNIDAD.find(([k]) => k === u.estado)![1]}</span></span>
                 </span>

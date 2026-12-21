@@ -15,6 +15,17 @@ export const COMBUSTIBLES = ['Nafta', 'Diésel', 'GNC', 'Híbrido', 'Eléctrico'
 export const TRANSMISIONES = ['Manual', 'Automática']
 export const MAX_FOTOS = 12
 
+// Carrocería: la categoría principal. Puertas: dato aparte (sirve sobre todo para hatchback de 3 o 5).
+export const CARROCERIAS: [string, string][] = [
+  ['hatchback', 'Hatchback'], ['sedan', 'Sedán'], ['suv', 'SUV'], ['pickup', 'Pickup'],
+  ['utilitario', 'Utilitario'], ['monovolumen', 'Monovolumen'], ['coupe', 'Coupé'], ['cabrio', 'Cabrio'],
+]
+export const PUERTAS = [2, 3, 4, 5]
+export const nombreCarroceria = (k: string | null) => CARROCERIAS.find(([c]) => c === k)?.[1] ?? ''
+// "Hatchback 5 puertas", "SUV", o vacío si no hay categoría.
+export const categoriaUnidad = (carroceria: string | null, puertas: number | null) =>
+  [nombreCarroceria(carroceria), puertas ? `${puertas} puertas` : ''].filter(Boolean).join(' ')
+
 export type FormUnidad = {
   tipo: TipoUnidad
   marca: string
@@ -22,6 +33,8 @@ export type FormUnidad = {
   version: string
   anio: string
   km: string
+  carroceria: string
+  puertas: string
   color: string
   combustible: string
   transmision: string
@@ -33,7 +46,7 @@ export type FormUnidad = {
 }
 
 export const FORM_VACIO: FormUnidad = {
-  tipo: 'usado', marca: '', modelo: '', version: '', anio: '', km: '', color: '', combustible: '',
+  tipo: 'usado', marca: '', modelo: '', version: '', anio: '', km: '', carroceria: '', puertas: '', color: '', combustible: '',
   transmision: '', precio: '', moneda: 'USD', descripcion: '', estado: 'disponible', publicada: false,
 }
 
@@ -55,6 +68,7 @@ export function validarUnidad(f: FormUnidad): string | null {
     const km = leerNumero(f.km)
     if (km === null || !Number.isInteger(km) || km < 0) return 'Falta el kilometraje'
   }
+  if (!f.carroceria) return 'Elegí la carrocería'
   if (!f.color) return 'Elegí el color'
   if (f.precio.trim() !== '') {
     const precio = leerNumero(f.precio)
@@ -72,6 +86,8 @@ export function filaDeForm(f: FormUnidad) {
     version: f.version.trim(),
     anio: leerNumero(f.anio),
     km: f.tipo === 'usado' ? leerNumero(f.km) : null,
+    carroceria: f.carroceria,
+    puertas: f.puertas ? Number(f.puertas) : null,
     color: f.color,
     combustible: f.combustible || null,
     transmision: f.transmision || null,

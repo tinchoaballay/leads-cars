@@ -3,12 +3,13 @@ import { supabase } from './supabase'
 import { urlFoto } from './fotos'
 import { normalizarTelefono } from './dominio/telefono'
 import { enlaceWhatsApp, leerRuta, mensajeConsulta, rutaTienda } from './dominio/tienda'
-import { COLORES, formatearKm, formatearPrecio, tituloUnidad } from './dominio/unidades'
+import { CARROCERIAS, categoriaUnidad, COLORES, formatearKm, formatearPrecio, tituloUnidad } from './dominio/unidades'
 import './tienda.css'
 
 type Unidad = {
   id: string; tipo: 'usado' | '0km'; marca: string; modelo: string; version: string; anio: number; km: number | null
   color: string; combustible: string | null; transmision: string | null; precio: number | null; moneda: string
+  carroceria: string | null; puertas: number | null
   estado: 'disponible' | 'reservada'; descripcion: string | null; fotos: string[]
 }
 type Datos = { agencia: { nombre: string; whatsapp: string | null; mostrar_precios: boolean }; unidades: Unidad[] }
@@ -68,9 +69,13 @@ export default function Tienda() {
 function Catalogo({ datos, slug, abrir }: { datos: Datos; slug: string; abrir: (id: string) => void }) {
   const [tipo, setTipo] = useState<'' | 'usado' | '0km'>('')
   const [buscar, setBuscar] = useState('')
+  const [carroceria, setCarroceria] = useState('')
   const q = buscar.trim().toLowerCase()
   const visibles = datos.unidades.filter((u) =>
-    (!tipo || u.tipo === tipo) && (!q || `${tituloUnidad(u)} ${nombreColor(u.color)}`.toLowerCase().includes(q)))
+    (!tipo || u.tipo === tipo) && (!carroceria || u.carroceria === carroceria) &&
+    (!q || `${tituloUnidad(u)} ${nombreColor(u.color)} ${categoriaUnidad(u.carroceria, u.puertas)}`.toLowerCase().includes(q)))
+  // Solo se ofrecen las categorías que hoy tienen unidades.
+  const presentes = CARROCERIAS.filter(([k]) => datos.unidades.some((u) => u.carroceria === k))
 
   return (
     <>
@@ -82,6 +87,14 @@ function Catalogo({ datos, slug, abrir }: { datos: Datos; slug: string; abrir: (
         <input type="search" placeholder="Buscar marca o modelo" aria-label="Buscar" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
       </div>
       {visibles.length === 0 && <p className="t-vacio">{datos.unidades.length === 0 ? 'Pronto vamos a publicar nuevos vehículos.' : 'No hay vehículos con ese filtro.'}</p>}
+      {presentes.length > 1 && (
+        <div className="t-filtros">
+          <button type="button" className="t-chip" aria-pressed={carroceria === ''} onClick={() => setCarroceria('')}>Todas las carrocerías</button>
+          {presentes.map(([k, n]) => (
+            <button key={k} type="button" className="t-chip" aria-pressed={carroceria === k} onClick={() => setCarroceria(k)}>{n}</button>
+          ))}
+        </div>
+      )}
       <div className="t-grilla">
         {visibles.map((u) => (
           <a key={u.id} className="t-card" href={rutaTienda(slug, u.id)} onClick={(e) => { e.preventDefault(); abrir(u.id) }}>
@@ -92,6 +105,7 @@ function Catalogo({ datos, slug, abrir }: { datos: Datos; slug: string; abrir: (
             <span className="t-datos">
               <b>{u.marca} {u.modelo}</b>
               <span>{u.version} · {u.anio}</span>
+              {u.carroceria && <span className="t-sub">{categoriaUnidad(u.carroceria, u.puertas)}</span>}
               <span className="t-sub">{[formatearKm(u.tipo, u.km), u.transmision].filter(Boolean).join(' · ')}</span>
               {datos.agencia.mostrar_precios && <span className="t-precio">{formatearPrecio(u.precio, u.moneda)}</span>}
             </span>
@@ -107,7 +121,7 @@ function Detalle({ u, datos, slug, volver }: { u: Unidad; datos: Datos; slug: st
   const titulo = tituloUnidad(u)
   const enlace = `${window.location.origin}${rutaTienda(slug, u.id)}`
   const datosFicha: [string, string | null][] = [
-    ['Año', String(u.anio)], ['Kilómetros', formatearKm(u.tipo, u.km) || null], ['Color', nombreColor(u.color)],
+    ['Carrocería', categoriaUnidad(u.carroceria, u.puertas) || null], ['Año', String(u.anio)], ['Kilómetros', formatearKm(u.tipo, u.km) || null], ['Color', nombreColor(u.color)],
     ['Combustible', u.combustible], ['Transmisión', u.transmision],
   ]
 

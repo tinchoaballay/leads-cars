@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { autoDeUnidad, diasEnStock, FORM_VACIO, filaDeForm, formatearKm, formatearPrecio, leerNumero, validarUnidad, type FormUnidad } from './unidades'
+import { autoDeUnidad, categoriaUnidad, diasEnStock, FORM_VACIO, filaDeForm, formatearKm, formatearPrecio, leerNumero, validarUnidad, type FormUnidad } from './unidades'
 
-const usado: FormUnidad = { ...FORM_VACIO, marca: 'Toyota', modelo: 'Corolla', version: 'XEI', anio: '2021', km: '45.000', color: 'gris' }
+const usado: FormUnidad = { ...FORM_VACIO, marca: 'Toyota', modelo: 'Corolla', version: 'XEI', anio: '2021', km: '45.000', carroceria: 'sedan', color: 'gris' }
 
 describe('unidades', () => {
   it('lee números a la argentina', () => {
@@ -20,6 +20,17 @@ describe('unidades', () => {
     expect(validarUnidad({ ...usado, version: '' })).toBe('Falta la versión')
     expect(validarUnidad({ ...usado, anio: '1975' })).toBe('El año debe estar entre 1980 y 2035')
     expect(validarUnidad({ ...usado, color: '' })).toBe('Elegí el color')
+  })
+  it('pide la carrocería y las puertas son opcionales', () => {
+    expect(validarUnidad({ ...usado, carroceria: '' })).toBe('Elegí la carrocería')
+    expect(validarUnidad({ ...usado, puertas: '' })).toBeNull()
+    expect(filaDeForm({ ...usado, carroceria: 'hatchback', puertas: '5' })).toMatchObject({ carroceria: 'hatchback', puertas: 5 })
+    expect(filaDeForm(usado).puertas).toBeNull()
+  })
+  it('describe la categoría de una unidad', () => {
+    expect(categoriaUnidad('hatchback', 5)).toBe('Hatchback 5 puertas')
+    expect(categoriaUnidad('suv', null)).toBe('SUV')
+    expect(categoriaUnidad(null, null)).toBe('')
   })
   it('el precio es opcional pero no puede ser inválido', () => {
     expect(validarUnidad({ ...usado, precio: '' })).toBeNull()

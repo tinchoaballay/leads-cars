@@ -6,7 +6,7 @@ import ConfigTienda from './ConfigTienda'
 import { enlaceCompartir, mensajeCompartir, rutaTienda } from './dominio/tienda'
 import { comprimirFoto, urlFoto } from './fotos'
 import {
-  COLORES, COMBUSTIBLES, diasEnStock, ESTADOS_UNIDAD, FORM_VACIO, filaDeForm, formatearKm, formatearPrecio, MAX_FOTOS, TIPOS,
+  CARROCERIAS, categoriaUnidad, COLORES, COMBUSTIBLES, diasEnStock, PUERTAS, nombreCarroceria, ESTADOS_UNIDAD, FORM_VACIO, filaDeForm, formatearKm, formatearPrecio, MAX_FOTOS, TIPOS,
   TRANSMISIONES, tituloUnidad, validarUnidad, type EstadoUnidad, type FormUnidad,
 } from './dominio/unidades'
 
@@ -16,7 +16,7 @@ const BUCKET = 'unidades'
 type Foto = { id: string; ruta: string; orden: number }
 type Unidad = {
   id: string; agencia_id: string; tipo: 'usado' | '0km'; marca: string; modelo: string; version: string; anio: number
-  km: number | null; color: string; combustible: string | null; transmision: string | null; precio: number | null
+  km: number | null; carroceria: string | null; puertas: number | null; color: string; combustible: string | null; transmision: string | null; precio: number | null
   moneda: string; descripcion: string | null; estado: EstadoUnidad; publicada: boolean; unidad_fotos: Foto[]
   creada_en: string; vendida_en: string | null
 }
@@ -34,6 +34,7 @@ export default function Stock({ esGerente }: { esGerente: boolean }) {
   const [abierta, setAbierta] = useState<Unidad | 'nueva' | null>(null)
   const [estado, setEstado] = useState<'activas' | 'vendida' | 'todas'>('activas')
   const [tipo, setTipo] = useState<'' | 'usado' | '0km'>('')
+  const [carroceria, setCarroceria] = useState('')
   const [buscar, setBuscar] = useState('')
   const [consultas, setConsultas] = useState<Map<string, Consulta>>(new Map())
   const [sinConsultas, setSinConsultas] = useState(false)
@@ -69,9 +70,11 @@ export default function Stock({ esGerente }: { esGerente: boolean }) {
   const visibles = unidades.filter((u) =>
     (estado === 'todas' || (estado === 'vendida' ? u.estado === 'vendida' : u.estado !== 'vendida')) &&
     (!tipo || u.tipo === tipo) &&
+    (!carroceria || (carroceria === 'sin' ? !u.carroceria : u.carroceria === carroceria)) &&
     (!sinConsultas || (u.estado !== 'vendida' && !consultas.get(u.id)?.total)) &&
-    (!q || `${tituloUnidad(u)} ${nombreColor(u.color)}`.toLowerCase().includes(q)))
+    (!q || `${tituloUnidad(u)} ${nombreColor(u.color)} ${nombreCarroceria(u.carroceria)}`.toLowerCase().includes(q)))
   const activas = unidades.filter((u) => u.estado !== 'vendida').length
+  const cantSinCategoria = unidades.filter((u) => u.estado !== 'vendida' && !u.carroceria).length
   const cantSin = unidades.filter((u) => u.estado !== 'vendida' && !consultas.get(u.id)?.total).length
 
   return (
@@ -96,6 +99,11 @@ export default function Stock({ esGerente }: { esGerente: boolean }) {
         {([['', 'Todos los tipos'], ['usado', 'Usados'], ['0km', '0 km']] as const).map(([k, n]) => (
           <button key={k} type="button" className="chip" aria-pressed={tipo === k} onClick={() => setTipo(k)}>{n}</button>
         ))}
+        <select aria-label="Carrocería" value={carroceria} onChange={(e) => setCarroceria(e.target.value)}>
+          <option value="">Todas las carrocerías</option>
+          {CARROCERIAS.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+          {cantSinCategoria > 0 && <option value="sin">Sin categoría ({cantSinCategoria})</option>}
+        </select>
         <button type="button" className="chip" aria-pressed={sinConsultas} onClick={() => setSinConsultas((x) => !x)}>Sin consultas ({cantSin})</button>
       </div>
       <input type="search" placeholder="Buscar marca, modelo, color…" aria-label="Buscar en el stock" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
@@ -115,12 +123,13 @@ export default function Stock({ esGerente }: { esGerente: boolean }) {
               <span className="unidad-datos">
                 <b>{tituloUnidad(u)}</b>
                 <span className="sub">
-                  {[u.tipo === '0km' ? '0 km' : formatearKm(u.tipo, u.km), nombreColor(u.color), u.combustible, u.transmision].filter(Boolean).join(' · ')}
+                  {[categoriaUnidad(u.carroceria, u.puertas), u.tipo === '0km' ? '0 km' : formatearKm(u.tipo, u.km), nombreColor(u.color), u.combustible, u.transmision].filter(Boolean).join(' · ')}
                 </span>
                 <span className="unidad-precio">{formatearPrecio(u.precio, u.moneda)}</span>
                 <span className="chips">
                   <span className={`etiqueta ${u.estado}`}>{ESTADOS_UNIDAD.find(([k]) => k === u.estado)![1]}</span>
                   {u.publicada && <span className="etiqueta">En la tienda</span>}
+                  {!u.carroceria && u.estado !== 'vendida' && <span className="etiqueta">Falta categoría</span>}
                   <span className="etiqueta">{diasEnStock(u.creada_en, u.vendida_en)} {diasEnStock(u.creada_en, u.vendida_en) === 1 ? 'día' : 'días'} {u.estado === 'vendida' ? 'hasta vender' : 'en stock'}</span>
                   {u.estado !== 'vendida' && !consultas.get(u.id)?.total && <span className="etiqueta">Sin consultas</span>}
                   {!!consultas.get(u.id)?.total && <span className="etiqueta">{consultas.get(u.id)!.total} {consultas.get(u.id)!.total === 1 ? 'consulta' : 'consultas'}</span>}
@@ -158,7 +167,7 @@ function FormularioUnidad({ unidad, agenciaId, esGerente, tienda, cerrar, guarda
   const db = supabase!
   const [f, setF] = useState<FormUnidad>(() => unidad ? {
     tipo: unidad.tipo, marca: unidad.marca, modelo: unidad.modelo, version: unidad.version, anio: String(unidad.anio),
-    km: unidad.km === null ? '' : String(unidad.km), color: unidad.color, combustible: unidad.combustible ?? '',
+    km: unidad.km === null ? '' : String(unidad.km), carroceria: unidad.carroceria ?? '', puertas: unidad.puertas ? String(unidad.puertas) : '', color: unidad.color, combustible: unidad.combustible ?? '',
     transmision: unidad.transmision ?? '', precio: unidad.precio === null ? '' : String(unidad.precio).replace('.', ','),
     moneda: unidad.moneda as 'USD' | 'ARS', descripcion: unidad.descripcion ?? '', estado: unidad.estado, publicada: unidad.publicada,
   } : FORM_VACIO)
@@ -283,6 +292,20 @@ function FormularioUnidad({ unidad, agenciaId, esGerente, tienda, cerrar, guarda
               <label>Kilómetros<input inputMode="numeric" value={f.km} onChange={(e) => poner({ km: e.target.value })} placeholder="45000" /></label>
             )}
           </div>
+        </div>
+
+        <div className="titulo">Carrocería</div>
+        <div className="chips" role="group" aria-label="Carrocería">
+          {CARROCERIAS.map(([k, n]) => (
+            <button type="button" key={k} className="chip" aria-pressed={f.carroceria === k} onClick={() => poner({ carroceria: k })}>{n}</button>
+          ))}
+        </div>
+        <div className="f">
+          <label>Puertas (opcional)
+            <select value={f.puertas} onChange={(e) => poner({ puertas: e.target.value })}>
+              <option value="">—</option>{PUERTAS.map((n) => <option key={n} value={n}>{n} puertas</option>)}
+            </select>
+          </label>
         </div>
 
         <div className="titulo">Color</div>
