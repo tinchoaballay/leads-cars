@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { enlaceWhatsApp, leerRuta, mensajeConsulta, slugDeTexto, validarSlug } from './tienda'
+import { enlaceCompartir, enlaceWhatsApp, mensajeCompartir, leerRuta, mensajeConsulta, slugDeTexto, validarSlug } from './tienda'
 
 describe('tienda', () => {
   it('valida el enlace de la agencia', () => {
@@ -23,5 +23,15 @@ describe('tienda', () => {
     const url = enlaceWhatsApp('381 555-0100', mensajeConsulta('Toyota Corolla 2020', 'https://x.com/t'))
     expect(url.startsWith('https://wa.me/5493815550100?text=')).toBe(true)
     expect(decodeURIComponent(url)).toContain('Toyota Corolla 2020')
+  })
+  it('arma el mensaje para compartir una unidad', () => {
+    const u = { marca: 'Toyota', modelo: 'Corolla', version: 'XEI', anio: 2021, tipo: 'usado', km: 45000, precio: 21500, moneda: 'USD' }
+    expect(mensajeCompartir(u, 'https://x.com/tienda/a/1')).toBe('Toyota Corolla XEI 2021\n45.000 km · USD 21.500\nMirala acá: https://x.com/tienda/a/1')
+    expect(mensajeCompartir(u, null, false)).toBe('Toyota Corolla XEI 2021\n45.000 km')
+    expect(mensajeCompartir({ ...u, tipo: '0km', km: null, precio: null }, null)).toBe('Toyota Corolla XEI 2021\n0 km')
+  })
+  it('el enlace de compartir va a un cliente o a elegir contacto', () => {
+    expect(enlaceCompartir('hola')).toBe('https://wa.me/?text=hola')
+    expect(enlaceCompartir('hola', '381 555-0100')).toBe('https://wa.me/5493815550100?text=hola')
   })
 })

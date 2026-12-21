@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from './supabase'
 import Registrar from './Registrar'
 import CamposAuto from './CamposAuto'
+import { enlaceCompartir, mensajeCompartir, rutaTienda } from './dominio/tienda'
 import { AUTO_LEAD_VACIO, leerNumero, tituloUnidad, type AutoLead, type EstadoUnidad } from './dominio/unidades'
 import { proximaTarea } from './dominio/paraHoy'
 import { calcularScore, estaAbierto, temperatura } from './dominio/score'
@@ -27,30 +28,35 @@ function EditorAuto({ inicial, boton, etiqueta, guardar }: { inicial: AutoLead; 
 
 const TIPOS_TAREA = ['Llamar', 'Responder', 'Enviar cotización', 'Coordinar visita', 'Visita / test drive', 'Pedir documentación', 'Volver a contactar']
 
-type UnidadInfo = { id: string; marca: string; modelo: string; version: string; anio: number; estado: EstadoUnidad }
+type UnidadInfo = {
+  id: string; marca: string; modelo: string; version: string; anio: number; estado: EstadoUnidad
+  tipo: string; km: number | null; precio: number | null; moneda: string; publicada: boolean
+}
 
 async function traer(id: string) {
   const db = supabase!
-  const [lead, config, perfiles, consultas] = await Promise.all([
+  const [lead, config, perfiles, consultas, agencia] = await Promise.all([
     db.from('leads')
       .select('*,clientes(id,nombre,telefono,email,dni),lead_autos(id,marca,modelo,anio,unidad_id,creada_en),tareas(id,tipo,vence_en,estado),eventos_score(senal,creado_en),actividades(id,tipo,resultado,nota,es_sistema,por,creada_en)')
       .eq('id', id).single(),
     db.from('config_score').select('*').single(),
     db.from('perfiles').select('id,nombre'),
     db.rpc('consultas_por_unidad'),
+    db.from('agencias').select('slug,mostrar_precios').limit(1).single(),
   ])
   const error = lead.error ?? config.error ?? perfiles.error ?? consultas.error
   if (error) throw new Error(error.message)
   const f = lead.data
   const ids = [f.unidad_id, ...(f.lead_autos as { unidad_id: string | null }[]).map((a) => a.unidad_id)].filter(Boolean) as string[]
   const filas = ids.length
-    ? ((await db.from('unidades').select('id,marca,modelo,version,anio,estado').in('id', ids)).data ?? []) as UnidadInfo[]
+    ? ((await db.from('unidades').select('id,marca,modelo,version,anio,estado,tipo,km,precio,moneda,publicada').in('id', ids)).data ?? []) as UnidadInfo[]
     : []
   const unidades = new Map(filas.map((u) => [u.id, u]))
   const abiertasPorUnidad = new Map((consultas.data as { unidad_id: string; abiertas: number }[]).map((c) => [c.unidad_id, Number(c.abiertas)]))
   const nombres = new Map(perfiles.data!.map((p) => [p.id as string, p.nombre as string]))
   return {
     f,
+    tienda: agencia.data as { slug: string; mostrar_precios: boolean } | null,
     unidad: f.unidad_id ? (unidades.get(f.unidad_id as string) ?? null) : null,
     otrosAbiertos: f.unidad_id ? Math.max(0, (abiertasPorUnidad.get(f.unidad_id as string) ?? 0) - (['ganado', 'perdido'].includes(f.etapa) ? 0 : 1)) : 0,
     config: config.data as ConfigScore,
@@ -99,7 +105,7 @@ export default function Ficha({ id, cerrar }: { id: string; cerrar: () => void }
     )
   }
 
-  const { f, lead, config, quien, unidad, otrosAbiertos } = datos
+  const { f, lead, config, quien, unidad, otrosAbiertos, tienda } = datos
   const abierto = estaAbierto(lead.etapa)
   const score = calcularScore(lead, config)
   const temp = temperatura(lead, config)
@@ -245,6 +251,12 @@ export default function Ficha({ id, cerrar }: { id: string; cerrar: () => void }
               {unidad.estado === 'reservada' && lead.etapa !== 'reservado' && <span>⚠ Esta unidad está reservada por otro cliente.</span>}
               {abierto && otrosAbiertos > 0 && <span>Hay {otrosAbiertos} {otrosAbiertos === 1 ? 'otro cliente' : 'otros clientes'} con la misma unidad.</span>}
             </div>
+          )}
+          {unidad && abierto && unidad.estado !== 'vendida' && (
+            <a className="btn" target="_blank" rel="noopener"
+              href={enlaceCompartir(mensajeCompartir(unidad, unidad.publicada && tienda ? `${window.location.origin}${rutaTienda(tienda.slug, unidad.id)}` : null, tienda?.mostrar_precios ?? true), telefono)}>
+              Enviarle esta unidad por WhatsApp
+            </a>
           )}
           <EditorAuto key={`${f.marca}|${f.modelo}|${f.anio}|${f.unidad_id}`} inicial={autoInicial(f, unidad)} boton="Guardar auto" guardar={guardarAuto} />
 

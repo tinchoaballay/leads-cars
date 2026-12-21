@@ -1,4 +1,5 @@
 import { numeroWhatsApp } from './telefono'
+import { formatearKm, formatearPrecio, tituloUnidad } from './unidades'
 
 // Enlace de la agencia: 3 a 40 letras minúsculas, números o guiones (sin guion al principio ni al final).
 export function validarSlug(slug: string): string | null {
@@ -28,3 +29,19 @@ export function enlaceWhatsApp(numero: string, texto: string): string {
 
 export const mensajeConsulta = (titulo: string, enlace: string) =>
   `Hola, me interesa el ${titulo} que vi en la tienda online. ${enlace}`
+
+export type UnidadCompartible = {
+  marca: string; modelo: string; version: string; anio: number; tipo: string; km: number | null
+  precio: number | null; moneda: string
+}
+
+// Texto para mandar una unidad por WhatsApp: título, kilómetros, precio (si se muestra y existe) y enlace de la tienda.
+export function mensajeCompartir(u: UnidadCompartible, enlace: string | null, mostrarPrecio = true): string {
+  const datos = [formatearKm(u.tipo, u.km), mostrarPrecio && u.precio !== null ? formatearPrecio(u.precio, u.moneda) : '']
+    .filter(Boolean).join(' · ')
+  return [tituloUnidad(u), datos, enlace ? `Mirala acá: ${enlace}` : ''].filter(Boolean).join('\n')
+}
+
+// Sin número abre WhatsApp para elegir a quién mandarlo; con número va directo a ese cliente.
+export const enlaceCompartir = (texto: string, numero?: string) =>
+  `https://wa.me/${numero ? numeroWhatsApp(numero) : ''}?text=${encodeURIComponent(texto)}`

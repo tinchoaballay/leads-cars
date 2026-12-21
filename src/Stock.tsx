@@ -3,6 +3,7 @@ import { supabase } from './supabase'
 import { todo } from './todo'
 import { ETAPAS } from './dominio/tipos'
 import ConfigTienda from './ConfigTienda'
+import { enlaceCompartir, mensajeCompartir, rutaTienda } from './dominio/tienda'
 import { comprimirFoto, urlFoto } from './fotos'
 import {
   COLORES, COMBUSTIBLES, diasEnStock, ESTADOS_UNIDAD, FORM_VACIO, filaDeForm, formatearKm, formatearPrecio, MAX_FOTOS, TIPOS,
@@ -37,14 +38,17 @@ export default function Stock({ esGerente }: { esGerente: boolean }) {
   const [consultas, setConsultas] = useState<Map<string, Consulta>>(new Map())
   const [sinConsultas, setSinConsultas] = useState(false)
   const [tienda, setTienda] = useState(false)
+  const [datosTienda, setDatosTienda] = useState<{ slug: string; mostrar_precios: boolean } | null>(null)
 
   const cargar = useCallback(async () => {
     try {
-      const [filas, perfil, cons] = await Promise.all([
+      const [filas, perfil, cons, ag] = await Promise.all([
         todo<Unidad>((a, b) => db.from('unidades').select('*,unidad_fotos(id,ruta,orden)').order('creada_en', { ascending: false }).order('id').range(a, b) as unknown as PromiseLike<{ data: Unidad[] | null; error: { message: string } | null }>),
         db.from('perfiles').select('agencia_id').limit(1).single(),
         db.rpc('consultas_por_unidad'),
+        db.from('agencias').select('slug,mostrar_precios').limit(1).single(),
       ])
+      if (!ag.error) setDatosTienda(ag.data)
       if (perfil.error) throw new Error(perfil.error.message)
       if (cons.error) throw new Error(cons.error.message)
       setConsultas(new Map((cons.data as { unidad_id: string; total: number; abiertas: number }[]).map((c) => [c.unidad_id, { total: Number(c.total), abiertas: Number(c.abiertas) }])))
@@ -134,6 +138,7 @@ export default function Stock({ esGerente }: { esGerente: boolean }) {
           unidad={abierta === 'nueva' ? null : abierta}
           agenciaId={agenciaId}
           esGerente={esGerente}
+          tienda={datosTienda}
           cerrar={() => setAbierta(null)}
           guardado={(m) => { setAbierta(null); setMensaje(m); void cargar() }}
         />
@@ -142,10 +147,11 @@ export default function Stock({ esGerente }: { esGerente: boolean }) {
   )
 }
 
-function FormularioUnidad({ unidad, agenciaId, esGerente, cerrar, guardado }: {
+function FormularioUnidad({ unidad, agenciaId, esGerente, tienda, cerrar, guardado }: {
   unidad: Unidad | null
   agenciaId: string
   esGerente: boolean
+  tienda: { slug: string; mostrar_precios: boolean } | null
   cerrar: () => void
   guardado: (mensaje: string) => void
 }) {
@@ -334,6 +340,16 @@ function FormularioUnidad({ unidad, agenciaId, esGerente, cerrar, guardado }: {
             + Agregar fotos
             <input type="file" accept="image/*" multiple hidden disabled={ocupado} onChange={(e) => { void elegirFotos(e.target.files); e.target.value = '' }} />
           </label>
+        )}
+
+        {unidad && unidad.estado !== 'vendida' && (
+          <>
+            <a className="btn" target="_blank" rel="noopener"
+              href={enlaceCompartir(mensajeCompartir(unidad, unidad.publicada && tienda ? `${window.location.origin}${rutaTienda(tienda.slug, unidad.id)}` : null, tienda?.mostrar_precios ?? true))}>
+              Compartir por WhatsApp
+            </a>
+            {!unidad.publicada && <p className="sub">La unidad no está publicada en la tienda: el mensaje va sin enlace. Para incluirlo, tildá "Publicar en la tienda web" y guardá.</p>}
+          </>
         )}
 
         {unidad && interesados && (
