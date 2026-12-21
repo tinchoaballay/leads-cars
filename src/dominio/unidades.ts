@@ -96,3 +96,18 @@ export function formatearKm(tipo: string, km: number | null): string {
   if (tipo === '0km') return '0 km'
   return km === null ? '' : `${new Intl.NumberFormat('es-AR').format(km)} km`
 }
+
+// Un auto del lead, con o sin unidad de stock vinculada.
+export type AutoLead = { marca: string; modelo: string; anio: string; unidad_id: string | null; unidad_texto: string }
+export const AUTO_LEAD_VACIO: AutoLead = { marca: '', modelo: '', anio: '', unidad_id: null, unidad_texto: '' }
+
+// Al elegir una unidad del stock se completan marca, modelo (con versión) y año.
+export function autoDeUnidad(u: { id: string; marca: string; modelo: string; version: string; anio: number }): AutoLead {
+  return { marca: u.marca, modelo: `${u.modelo} ${u.version}`.trim(), anio: String(u.anio), unidad_id: u.id, unidad_texto: tituloUnidad(u) }
+}
+
+// Días que lleva una unidad en stock: desde que se cargó hasta hoy, o hasta que se vendió.
+export function diasEnStock(creada: string, vendida: string | null, hoy: Date = new Date()): number {
+  const fin = vendida ? new Date(vendida) : hoy
+  return Math.max(0, Math.floor((fin.getTime() - new Date(creada).getTime()) / 86400000))
+}

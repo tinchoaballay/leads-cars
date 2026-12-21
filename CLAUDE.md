@@ -76,8 +76,8 @@ Umbrales iniciales: tibio desde 31, caliente desde 66.
 * \[x] 11c. Datos de ejemplo y "Empezar de cero" (gerente)
 * \[x] 12. Hoja "Registrar" simplificada (5 estados)
 * \[x] 13. Nuevo lead con la misma hoja, DNI opcional y varios autos por lead
-* \[ ] 14. Stock interno: unidades, fotos y estados (usados y 0 km)
-* \[ ] 15. Vincular leads con unidades (estados automáticos, reportes de stock)
+* \[x] 14. Stock interno: unidades, fotos y estados (usados y 0 km)
+* \[ ] 15. Vincular leads con unidades (estados automáticos, reportes de stock) + presupuesto estructurado (monto y moneda)
 * \[ ] 16. Tienda pública por agencia y formulario de consulta que crea el lead
 * \[ ] 17. Compartir una unidad por WhatsApp
 * \[ ] 18. Piloto con la primera agencia
@@ -87,9 +87,9 @@ Umbrales iniciales: tibio desde 31, caliente desde 66.
 
 ## Estado actual
 
-Paso en curso: 14 (stock interno). Código y migración 0012 entregados; falta que el dueño los pruebe y los una a `main`.
-Último commit: docs: diseño de stock, catálogo y tienda
-Pendiente inmediato: probar el paso 14 y seguir con el 15 (vincular leads con unidades). El piloto (paso 18) se lanza después de armar stock, vínculo con leads, tienda y compartir por WhatsApp.
+Paso en curso: 15 (vincular leads con unidades), probado en local; falta que Martín lo pruebe y lo publique. 14 (stock interno) ya está publicado.
+Último commit: feat: stock interno con fotos
+Pendiente inmediato: confirmar el paso 15 y seguir con el 16 (tienda pública). El piloto (paso 18) se lanza después de armar stock, vínculo con leads, tienda y compartir por WhatsApp.
 Pospuesto: paso 19 (términos y privacidad), paso 20 (email diario), paso 21 (analítica y backups) y SMTP propio. Se retoman después del piloto. Al pasar a datos reales, pasar Supabase a Pro (backups automáticos). Decisión del dueño (2026-12-19): el piloto sale sin términos ni política de privacidad; hasta entonces la tienda y el formulario solo se usan con agencias que conocen el piloto, y el formulario lleva una línea de aviso ("Al enviar, aceptás que la agencia te contacte").
 Pendiente de seguridad: repositorio público; pasarlo a privado en GitHub (Settings → Danger Zone → Change visibility).
 
@@ -154,6 +154,10 @@ Idea central: cada lead se vincula a una unidad real del stock, y las consultas 
 
 **Almacenamiento:** con fotos comprimidas (unos 200 KB cada una, 8 por unidad) entran unas 600 unidades por GB. El plan gratuito de Supabase da 1 GB. Con varias agencias activas hay que pasar a Pro.
 * 2026-12-19: migración 0012 (paso 14): tablas `unidades` y `unidad_fotos`, bucket público `unidades` en Storage (5 MB por archivo, JPG, PNG o WebP) y fecha de venta automática. Todo el equipo de la agencia carga y edita; solo el gerente borra unidades. Las fotos de cada agencia solo se pueden escribir en su carpeta `<agencia_id>/<unidad_id>/`. Pestaña "Stock" (`src/Stock.tsx`), reglas en `src/dominio/unidades.ts`, compresión de fotos en `src/fotos.ts` (lado largo 1600 px, JPEG 80, máximo 12 fotos por unidad). Estados con género femenino: `disponible`, `reservada`, `vendida`. Precio opcional (si falta se muestra "Consultar"), moneda USD o pesos. Color obligatorio, de la paleta fija, en usados y 0 km.
+
+* 2026-12-20: migración 0013 (paso 15): `leads.unidad_id` y `lead_autos.unidad_id` (opcionales; la unidad debe ser de la misma agencia; si se borra la unidad el lead conserva el texto). `sincronizar_unidad`: al pasar a "reservado" la unidad queda reservada, al "ganado" queda vendida, al salir de "reservado" vuelve a disponible salvo que otro lead la tenga reservada; si compró otro auto distinto del reservado, el reservado se libera. `consultas_por_unidad` cuenta leads por unidad (principal y otros autos). Componentes `CamposAuto` y `SelectorUnidad` (elegir del stock rellena marca, modelo con versión y año; escribir a mano desvincula). La Ficha avisa si la unidad está vendida, reservada por otro o tiene otros leads abiertos. Stock muestra días en stock, consultas, "Sin consultas" y los interesados (el vendedor ve solo los suyos). Limitación conocida: si se cambia a mano la unidad de un lead reservado, la reserva anterior no se libera sola (se corrige desde Stock).
+* 2026-12-20: presupuesto estructurado: `leads.presupuesto_monto` y `presupuesto_moneda` (USD o ARS); la columna de texto `presupuesto` se mantiene y se completa sola. Los textos antiguos o importados se interpretan solo cuando son claros ("USD 15.000", "$ 8.500.000"); "15 mil" no se adivina. Motivo: poder cruzar presupuesto con precios del stock.
+* 2026-12-20: Fase 2 "inteligencia comercial" (especificación en PDF de Martín: 5 motores: oportunidades, inventario, rendimiento, acciones, ejecutiva). Decisión: no se construye antes del piloto. Orden: pasos 15, 16 y 18; después Oportunidades v1 con reglas simples y sin IA (unidad nueva → leads compatibles; pedido sin stock; lead caliente sin respuesta; cada oportunidad con motivo y resultado registrado); recién con datos reales del piloto se decide inventario, rendimiento, acciones con IA y asesor. Reglas a respetar: nada se ejecuta afuera sin autorización, no vigilar vendedores, no prometer probabilidades de venta, el nombre comercial del proyecto no está definido y es independiente de Nexigest. Requiere seguimiento de visitas y clics del catálogo (paso 16) e historial de precios (aún no existe).
 
 ## Cómo retomar en una sesión nueva
 

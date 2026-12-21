@@ -1,29 +1,58 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from './supabase'
 import Registrar from './Registrar'
+import CamposAuto from './CamposAuto'
+import { AUTO_LEAD_VACIO, leerNumero, tituloUnidad, type AutoLead, type EstadoUnidad } from './dominio/unidades'
 import { proximaTarea } from './dominio/paraHoy'
 import { calcularScore, estaAbierto, temperatura } from './dominio/score'
 import { numeroWhatsApp } from './dominio/telefono'
 import { ETAPAS, type ConfigScore, type Credito, type Etapa, type Senal, type Tarea, type Temperatura } from './dominio/tipos'
 import { CREDITOS, fechaHora, MOTIVOS, SENALES, TEMPERATURA } from './textos'
 
+const ESTADOS_UNIDAD_TXT: Record<EstadoUnidad, string> = { disponible: 'Disponible', reservada: 'Reservada', vendida: 'Vendida' }
+
+function autoInicial(f: { marca: string | null; modelo: string | null; anio: number | null; unidad_id: string | null }, u: UnidadInfo | null): AutoLead {
+  return { marca: f.marca ?? '', modelo: f.modelo ?? '', anio: f.anio ? String(f.anio) : '', unidad_id: f.unidad_id, unidad_texto: u ? tituloUnidad(u) : '' }
+}
+
+function EditorAuto({ inicial, boton, etiqueta, guardar }: { inicial: AutoLead; boton: string; etiqueta?: string; guardar: (a: AutoLead) => void }) {
+  const [auto, setAuto] = useState(inicial)
+  return (
+    <form className="f" onSubmit={(e) => { e.preventDefault(); guardar(auto) }}>
+      <CamposAuto valor={auto} cambiar={setAuto} etiqueta={etiqueta} />
+      <button className="btn sm">{boton}</button>
+    </form>
+  )
+}
+
 const TIPOS_TAREA = ['Llamar', 'Responder', 'Enviar cotización', 'Coordinar visita', 'Visita / test drive', 'Pedir documentación', 'Volver a contactar']
+
+type UnidadInfo = { id: string; marca: string; modelo: string; version: string; anio: number; estado: EstadoUnidad }
 
 async function traer(id: string) {
   const db = supabase!
-  const [lead, config, perfiles] = await Promise.all([
+  const [lead, config, perfiles, consultas] = await Promise.all([
     db.from('leads')
-      .select('*,clientes(id,nombre,telefono,email,dni),lead_autos(id,marca,modelo,anio,creada_en),tareas(id,tipo,vence_en,estado),eventos_score(senal,creado_en),actividades(id,tipo,resultado,nota,es_sistema,por,creada_en)')
+      .select('*,clientes(id,nombre,telefono,email,dni),lead_autos(id,marca,modelo,anio,unidad_id,creada_en),tareas(id,tipo,vence_en,estado),eventos_score(senal,creado_en),actividades(id,tipo,resultado,nota,es_sistema,por,creada_en)')
       .eq('id', id).single(),
     db.from('config_score').select('*').single(),
     db.from('perfiles').select('id,nombre'),
+    db.rpc('consultas_por_unidad'),
   ])
-  const error = lead.error ?? config.error ?? perfiles.error
+  const error = lead.error ?? config.error ?? perfiles.error ?? consultas.error
   if (error) throw new Error(error.message)
   const f = lead.data
+  const ids = [f.unidad_id, ...(f.lead_autos as { unidad_id: string | null }[]).map((a) => a.unidad_id)].filter(Boolean) as string[]
+  const filas = ids.length
+    ? ((await db.from('unidades').select('id,marca,modelo,version,anio,estado').in('id', ids)).data ?? []) as UnidadInfo[]
+    : []
+  const unidades = new Map(filas.map((u) => [u.id, u]))
+  const abiertasPorUnidad = new Map((consultas.data as { unidad_id: string; abiertas: number }[]).map((c) => [c.unidad_id, Number(c.abiertas)]))
   const nombres = new Map(perfiles.data!.map((p) => [p.id as string, p.nombre as string]))
   return {
     f,
+    unidad: f.unidad_id ? (unidades.get(f.unidad_id as string) ?? null) : null,
+    otrosAbiertos: f.unidad_id ? Math.max(0, (abiertasPorUnidad.get(f.unidad_id as string) ?? 0) - (['ganado', 'perdido'].includes(f.etapa) ? 0 : 1)) : 0,
     config: config.data as ConfigScore,
     quien: (u: string | null) => (u ? (nombres.get(u) ?? '—') : 'Sin asignar'),
     lead: {
@@ -36,9 +65,9 @@ async function traer(id: string) {
       tareas: (f.tareas as (Omit<Tarea, 'vence_en'> & { vence_en: string })[]).map((t) => ({ ...t, vence_en: new Date(t.vence_en) })),
       cliente: f.clientes.nombre as string,
       auto: [f.marca, f.modelo, f.anio].filter(Boolean).join(' ') || 'Sin auto cargado',
-      otrosAutos: (f.lead_autos as { id: string; marca: string | null; modelo: string | null; anio: number | null; creada_en: string }[])
+      otrosAutos: (f.lead_autos as { id: string; marca: string | null; modelo: string | null; anio: number | null; unidad_id: string | null; creada_en: string }[])
         .sort((a, b) => a.creada_en.localeCompare(b.creada_en))
-        .map((a) => ({ id: a.id, texto: [a.marca, a.modelo, a.anio].filter(Boolean).join(' ') || 'Sin datos' })),
+        .map((a) => ({ id: a.id, texto: [a.marca, a.modelo, a.anio].filter(Boolean).join(' ') || 'Sin datos', delStock: !!a.unidad_id })),
     },
   }
 }
@@ -70,7 +99,7 @@ export default function Ficha({ id, cerrar }: { id: string; cerrar: () => void }
     )
   }
 
-  const { f, lead, config, quien } = datos
+  const { f, lead, config, quien, unidad, otrosAbiertos } = datos
   const abierto = estaAbierto(lead.etapa)
   const score = calcularScore(lead, config)
   const temp = temperatura(lead, config)
@@ -94,9 +123,17 @@ export default function Ficha({ id, cerrar }: { id: string; cerrar: () => void }
     void editar({ que: 'etapa', valor, motivo, historial: `${nombre(lead.etapa)} → ${nombre(valor)}${motivo ? ` (${motivo})` : ''}` })
   }
 
-  function guardarAuto(e: FormEvent<HTMLFormElement>) {
+  function guardarAuto(a: AutoLead) {
+    void editar({ que: 'auto', marca: a.marca, modelo: a.modelo, anio: a.anio, unidad_id: a.unidad_id })
+  }
+
+  function guardarPresupuesto(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    void editar({ que: 'auto', ...Object.fromEntries(new FormData(e.currentTarget)) })
+    const d = new FormData(e.currentTarget)
+    const texto = String(d.get('monto')).trim()
+    const monto = leerNumero(texto)
+    if (texto && (monto === null || monto < 0)) return setAviso('El presupuesto no es válido.')
+    void editar({ que: 'presupuesto', monto: monto === null ? '' : String(monto), moneda: d.get('moneda') })
   }
 
   async function guardarDni(e: FormEvent<HTMLFormElement>) {
@@ -107,13 +144,11 @@ export default function Ficha({ id, cerrar }: { id: string; cerrar: () => void }
     await listo(error, dni ? 'DNI guardado.' : 'DNI borrado.')
   }
 
-  async function agregarAuto(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const d = new FormData(e.currentTarget)
-    const texto = (k: string) => String(d.get(k)).trim() || null
-    if (!texto('marca') && !texto('modelo')) return setAviso('Escribí al menos la marca o el modelo.')
+  async function agregarAuto(a: AutoLead) {
+    const texto = (v: string) => v.trim() || null
+    if (!texto(a.marca) && !texto(a.modelo)) return setAviso('Escribí al menos la marca o el modelo, o elegí una unidad del stock.')
     const { error } = await supabase!.from('lead_autos').insert({
-      agencia_id: f.agencia_id, lead_id: id, marca: texto('marca'), modelo: texto('modelo'), anio: texto('anio') ? Number(texto('anio')) : null,
+      agencia_id: f.agencia_id, lead_id: id, marca: texto(a.marca), modelo: texto(a.modelo), anio: texto(a.anio) ? Number(a.anio) : null, unidad_id: a.unidad_id,
     })
     await listo(error, 'Auto agregado.')
   }
@@ -203,29 +238,35 @@ export default function Ficha({ id, cerrar }: { id: string; cerrar: () => void }
           {f.motivo_perdida && <div className="sub">Motivo de pérdida: {f.motivo_perdida}</div>}
 
           <div className="titulo">Auto de interés</div>
-          <form className="f" onSubmit={guardarAuto} key={lead.auto}>
-            <div className="auto">
-              <input name="marca" placeholder="Marca" aria-label="Marca" defaultValue={f.marca ?? ''} />
-              <input name="modelo" placeholder="Modelo" aria-label="Modelo" defaultValue={f.modelo ?? ''} />
-              <input name="anio" type="number" min={1980} max={2035} placeholder="Año" aria-label="Año" defaultValue={f.anio ?? ''} />
+          {unidad && (
+            <div className="notice">
+              <span>En stock: <b>{tituloUnidad(unidad)}</b> · <span className={`etiqueta ${unidad.estado}`}>{ESTADOS_UNIDAD_TXT[unidad.estado]}</span></span>
+              {unidad.estado === 'vendida' && lead.etapa !== 'ganado' && <span>⚠ Esta unidad ya se vendió.</span>}
+              {unidad.estado === 'reservada' && lead.etapa !== 'reservado' && <span>⚠ Esta unidad está reservada por otro cliente.</span>}
+              {abierto && otrosAbiertos > 0 && <span>Hay {otrosAbiertos} {otrosAbiertos === 1 ? 'otro cliente' : 'otros clientes'} con la misma unidad.</span>}
             </div>
-            <button className="btn sm">Guardar auto</button>
-          </form>
+          )}
+          <EditorAuto key={`${f.marca}|${f.modelo}|${f.anio}|${f.unidad_id}`} inicial={autoInicial(f, unidad)} boton="Guardar auto" guardar={guardarAuto} />
 
           <div className="titulo">Otros autos que le interesan</div>
           {lead.otrosAutos.map((a) => (
             <div className="linea" key={a.id}>
-              <span>{a.texto}</span>
+              <span>{a.texto}{a.delStock && <> <span className="etiqueta">del stock</span></>}</span>
               <button type="button" className="btn sm" aria-label={`Quitar ${a.texto}`} onClick={() => void quitarAuto(a.id)}>✕</button>
             </div>
           ))}
-          <form className="f" onSubmit={agregarAuto} key={lead.otrosAutos.length}>
-            <div className="auto">
-              <input name="marca" placeholder="Marca" aria-label="Marca del otro auto" />
-              <input name="modelo" placeholder="Modelo" aria-label="Modelo del otro auto" />
-              <input name="anio" type="number" min={1980} max={2035} placeholder="Año" aria-label="Año del otro auto" />
+          <EditorAuto key={lead.otrosAutos.length} inicial={AUTO_LEAD_VACIO} boton="Agregar auto" etiqueta=" del otro auto" guardar={(a) => void agregarAuto(a)} />
+
+          <div className="titulo">Presupuesto</div>
+          <form className="f" onSubmit={guardarPresupuesto} key={`${f.presupuesto_monto}|${f.presupuesto_moneda}`}>
+            <div className="grilla">
+              <input name="monto" inputMode="numeric" placeholder="Ej. 15000" aria-label="Presupuesto" defaultValue={f.presupuesto_monto ?? ''} />
+              <select name="moneda" aria-label="Moneda" defaultValue={f.presupuesto_moneda ?? 'USD'}>
+                <option value="USD">Dólares (USD)</option><option value="ARS">Pesos ($)</option>
+              </select>
             </div>
-            <button className="btn sm">Agregar auto</button>
+            {f.presupuesto && !f.presupuesto_monto && <div className="sub">Texto cargado antes: "{f.presupuesto}". Si ponés el monto, el sistema lo puede usar.</div>}
+            <button className="btn sm">Guardar presupuesto</button>
           </form>
 
           <div className="titulo">DNI del cliente (opcional)</div>

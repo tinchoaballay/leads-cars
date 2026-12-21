@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FORM_VACIO, filaDeForm, formatearKm, formatearPrecio, leerNumero, validarUnidad, type FormUnidad } from './unidades'
+import { autoDeUnidad, diasEnStock, FORM_VACIO, filaDeForm, formatearKm, formatearPrecio, leerNumero, validarUnidad, type FormUnidad } from './unidades'
 
 const usado: FormUnidad = { ...FORM_VACIO, marca: 'Toyota', modelo: 'Corolla', version: 'XEI', anio: '2021', km: '45.000', color: 'gris' }
 
@@ -35,5 +35,15 @@ describe('unidades', () => {
     expect(formatearPrecio(null, 'USD')).toBe('Consultar')
     expect(formatearKm('usado', 45000)).toBe('45.000 km')
     expect(formatearKm('0km', null)).toBe('0 km')
+  })
+  it('elegir una unidad completa marca, modelo con versión y año', () => {
+    const a = autoDeUnidad({ id: 'u1', marca: 'Toyota', modelo: 'Corolla', version: 'XEI', anio: 2021 })
+    expect(a).toMatchObject({ marca: 'Toyota', modelo: 'Corolla XEI', anio: '2021', unidad_id: 'u1', unidad_texto: 'Toyota Corolla XEI 2021' })
+  })
+  it('cuenta los días en stock hasta hoy o hasta la venta', () => {
+    const hoy = new Date('2026-03-31T12:00:00Z')
+    expect(diasEnStock('2026-03-01T12:00:00Z', null, hoy)).toBe(30)
+    expect(diasEnStock('2026-03-01T12:00:00Z', '2026-03-11T12:00:00Z', hoy)).toBe(10)
+    expect(diasEnStock('2026-04-05T12:00:00Z', null, hoy)).toBe(0)
   })
 })

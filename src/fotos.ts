@@ -1,3 +1,7 @@
+import { supabase } from './supabase'
+
+export const urlFoto = (ruta: string) => supabase!.storage.from('unidades').getPublicUrl(ruta).data.publicUrl
+
 // Achica la foto antes de subirla: lado largo 1600 px, JPEG calidad 80 (unos 200 KB).
 export async function comprimirFoto(archivo: File): Promise<Blob> {
   const imagen = await createImageBitmap(archivo, { imageOrientation: 'from-image' }).catch(() => null)

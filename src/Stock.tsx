@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { todo } from './todo'
-import { comprimirFoto } from './fotos'
+import { ETAPAS } from './dominio/tipos'
+import { comprimirFoto, urlFoto } from './fotos'
 import {
-  COLORES, COMBUSTIBLES, ESTADOS_UNIDAD, FORM_VACIO, filaDeForm, formatearKm, formatearPrecio, MAX_FOTOS, TIPOS,
+  COLORES, COMBUSTIBLES, diasEnStock, ESTADOS_UNIDAD, FORM_VACIO, filaDeForm, formatearKm, formatearPrecio, MAX_FOTOS, TIPOS,
   TRANSMISIONES, tituloUnidad, validarUnidad, type EstadoUnidad, type FormUnidad,
 } from './dominio/unidades'
 
@@ -15,9 +16,10 @@ type Unidad = {
   id: string; agencia_id: string; tipo: 'usado' | '0km'; marca: string; modelo: string; version: string; anio: number
   km: number | null; color: string; combustible: string | null; transmision: string | null; precio: number | null
   moneda: string; descripcion: string | null; estado: EstadoUnidad; publicada: boolean; unidad_fotos: Foto[]
+  creada_en: string; vendida_en: string | null
 }
+type Consulta = { total: number; abiertas: number }
 
-const urlFoto = (ruta: string) => supabase!.storage.from(BUCKET).getPublicUrl(ruta).data.publicUrl
 const fotosOrdenadas = (u: Unidad) => [...u.unidad_fotos].sort((a, b) => a.orden - b.orden)
 const nombreColor = (c: string) => COLORES.find(([k]) => k === c)?.[1] ?? c
 
@@ -31,14 +33,19 @@ export default function Stock({ esGerente }: { esGerente: boolean }) {
   const [estado, setEstado] = useState<'activas' | 'vendida' | 'todas'>('activas')
   const [tipo, setTipo] = useState<'' | 'usado' | '0km'>('')
   const [buscar, setBuscar] = useState('')
+  const [consultas, setConsultas] = useState<Map<string, Consulta>>(new Map())
+  const [sinConsultas, setSinConsultas] = useState(false)
 
   const cargar = useCallback(async () => {
     try {
-      const [filas, perfil] = await Promise.all([
+      const [filas, perfil, cons] = await Promise.all([
         todo<Unidad>((a, b) => db.from('unidades').select('*,unidad_fotos(id,ruta,orden)').order('creada_en', { ascending: false }).order('id').range(a, b) as unknown as PromiseLike<{ data: Unidad[] | null; error: { message: string } | null }>),
         db.from('perfiles').select('agencia_id').limit(1).single(),
+        db.rpc('consultas_por_unidad'),
       ])
       if (perfil.error) throw new Error(perfil.error.message)
+      if (cons.error) throw new Error(cons.error.message)
+      setConsultas(new Map((cons.data as { unidad_id: string; total: number; abiertas: number }[]).map((c) => [c.unidad_id, { total: Number(c.total), abiertas: Number(c.abiertas) }])))
       setUnidades(filas)
       setAgenciaId(perfil.data.agencia_id as string)
       setError('')
@@ -56,8 +63,10 @@ export default function Stock({ esGerente }: { esGerente: boolean }) {
   const visibles = unidades.filter((u) =>
     (estado === 'todas' || (estado === 'vendida' ? u.estado === 'vendida' : u.estado !== 'vendida')) &&
     (!tipo || u.tipo === tipo) &&
+    (!sinConsultas || (u.estado !== 'vendida' && !consultas.get(u.id)?.total)) &&
     (!q || `${tituloUnidad(u)} ${nombreColor(u.color)}`.toLowerCase().includes(q)))
   const activas = unidades.filter((u) => u.estado !== 'vendida').length
+  const cantSin = unidades.filter((u) => u.estado !== 'vendida' && !consultas.get(u.id)?.total).length
 
   return (
     <>
@@ -78,6 +87,7 @@ export default function Stock({ esGerente }: { esGerente: boolean }) {
         {([['', 'Todos los tipos'], ['usado', 'Usados'], ['0km', '0 km']] as const).map(([k, n]) => (
           <button key={k} type="button" className="chip" aria-pressed={tipo === k} onClick={() => setTipo(k)}>{n}</button>
         ))}
+        <button type="button" className="chip" aria-pressed={sinConsultas} onClick={() => setSinConsultas((x) => !x)}>Sin consultas ({cantSin})</button>
       </div>
       <input type="search" placeholder="Buscar marca, modelo, color…" aria-label="Buscar en el stock" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
 
@@ -102,6 +112,9 @@ export default function Stock({ esGerente }: { esGerente: boolean }) {
                 <span className="chips">
                   <span className={`etiqueta ${u.estado}`}>{ESTADOS_UNIDAD.find(([k]) => k === u.estado)![1]}</span>
                   {u.publicada && <span className="etiqueta">En la tienda</span>}
+                  <span className="etiqueta">{diasEnStock(u.creada_en, u.vendida_en)} {diasEnStock(u.creada_en, u.vendida_en) === 1 ? 'día' : 'días'} {u.estado === 'vendida' ? 'hasta vender' : 'en stock'}</span>
+                  {u.estado !== 'vendida' && !consultas.get(u.id)?.total && <span className="etiqueta">Sin consultas</span>}
+                  {!!consultas.get(u.id)?.total && <span className="etiqueta">{consultas.get(u.id)!.total} {consultas.get(u.id)!.total === 1 ? 'consulta' : 'consultas'}</span>}
                 </span>
               </span>
             </button>
@@ -140,7 +153,28 @@ function FormularioUnidad({ unidad, agenciaId, esGerente, cerrar, guardado }: {
   const [nuevas, setNuevas] = useState<{ blob: Blob; vista: string }[]>([])
   const [aviso, setAviso] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  const [interesados, setInteresados] = useState<{ id: string; cliente: string; etapa: string }[] | null>(null)
   const poner = (c: Partial<FormUnidad>) => setF((x) => ({ ...x, ...c }))
+
+  useEffect(() => {
+    if (!unidad) return
+    let vigente = true
+    void (async () => {
+      // Los vendedores solo ven sus propios leads (lo decide la base).
+      const [p, o] = await Promise.all([
+        db.from('leads').select('id,etapa,clientes(nombre)').eq('unidad_id', unidad.id),
+        db.from('lead_autos').select('lead_id').eq('unidad_id', unidad.id),
+      ])
+      const extra = [...new Set((o.data ?? []).map((x) => x.lead_id as string))]
+      const q = extra.length ? await db.from('leads').select('id,etapa,clientes(nombre)').in('id', extra) : { data: [] }
+      const todos = new Map<string, { id: string; cliente: string; etapa: string }>()
+      for (const f of [...(p.data ?? []), ...(q.data ?? [])] as unknown as { id: string; etapa: string; clientes: { nombre: string } }[]) {
+        todos.set(f.id, { id: f.id, cliente: f.clientes.nombre, etapa: f.etapa })
+      }
+      if (vigente) setInteresados([...todos.values()])
+    })()
+    return () => { vigente = false }
+  }, [db, unidad])
 
   async function elegirFotos(archivos: FileList | null) {
     if (!archivos?.length) return
@@ -293,6 +327,17 @@ function FormularioUnidad({ unidad, agenciaId, esGerente, cerrar, guardado }: {
             + Agregar fotos
             <input type="file" accept="image/*" multiple hidden disabled={ocupado} onChange={(e) => { void elegirFotos(e.target.files); e.target.value = '' }} />
           </label>
+        )}
+
+        {unidad && interesados && (
+          <>
+            <div className="titulo">Interesados ({interesados.length})</div>
+            {interesados.length === 0 && <p className="sub">Nadie preguntó por esta unidad todavía.</p>}
+            {interesados.map((i) => (
+              <div className="linea" key={i.id}><span>{i.cliente}</span><span className="sub">{ETAPAS.find(([k]) => k === i.etapa)?.[1] ?? i.etapa}</span></div>
+            ))}
+            {!esGerente && <p className="sub">Ves solo tus propios leads.</p>}
+          </>
         )}
 
         {unidad && (
