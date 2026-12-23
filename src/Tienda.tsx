@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from './supabase'
-import { urlFoto } from './fotos'
+import { urlFoto, urlLogo } from './fotos'
 import { normalizarTelefono } from './dominio/telefono'
 import { enlaceWhatsApp, leerRuta, mensajeConsulta, rutaTienda } from './dominio/tienda'
+import { claseMarca, estiloMarca, type AgenciaPublica } from './dominio/marca'
+import { CabeceraTienda, PieTienda } from './MarcaTienda'
 import { CARROCERIAS, categoriaUnidad, COLORES, formatearKm, formatearPrecio, tituloUnidad } from './dominio/unidades'
 import './tienda.css'
 
@@ -12,7 +14,7 @@ type Unidad = {
   carroceria: string | null; puertas: number | null
   estado: 'disponible' | 'reservada'; descripcion: string | null; fotos: string[]
 }
-type Datos = { agencia: { nombre: string; whatsapp: string | null; mostrar_precios: boolean }; unidades: Unidad[] }
+type Datos = { agencia: AgenciaPublica; unidades: Unidad[] }
 
 const nombreColor = (c: string) => COLORES.find(([k]) => k === c)?.[1] ?? c
 
@@ -32,7 +34,16 @@ export default function Tienda() {
     supabase!.rpc('tienda_datos', { p_slug: ruta.slug }).then(({ data, error: e }) => {
       if (e) return setError('No pudimos cargar la tienda. Probá de nuevo en un rato.')
       setDatos(data as Datos | null)
-      if (data) document.title = `${(data as Datos).agencia.nombre} · Vehículos`
+      if (data) {
+        const ag = (data as Datos).agencia
+        document.title = `${ag.nombre} · Vehículos`
+        // El logo también es el ícono de la pestaña.
+        if (ag.logo) {
+          const icono = document.querySelector<HTMLLinkElement>('link[rel~="icon"]') ?? document.head.appendChild(Object.assign(document.createElement('link'), { rel: 'icon' }))
+          icono.type = ''
+          icono.href = urlLogo(ag.logo)
+        }
+      }
     })
   }, [ruta.slug])
 
@@ -49,19 +60,14 @@ export default function Tienda() {
 
   const unidad = ruta.unidad ? datos.unidades.find((u) => u.id === ruta.unidad) : null
   return (
-    <main className="tienda">
-      <header className="t-barra">
-        <button type="button" className="t-marca" onClick={() => ir(null)}>{datos.agencia.nombre}</button>
-        {datos.agencia.whatsapp && (
-          <a className="t-btn" href={enlaceWhatsApp(datos.agencia.whatsapp, `Hola, vi la tienda online de ${datos.agencia.nombre}.`)} target="_blank" rel="noopener">WhatsApp</a>
-        )}
-      </header>
+    <main className={claseMarca(datos.agencia.color)} style={estiloMarca(datos.agencia.color)}>
+      <CabeceraTienda a={datos.agencia} alInicio={() => ir(null)} />
       {ruta.unidad
         ? unidad
           ? <Detalle u={unidad} datos={datos} slug={ruta.slug} volver={() => ir(null)} />
           : <p className="t-vacio">Esa unidad ya no está disponible. <button className="t-link" onClick={() => ir(null)}>Ver todas</button></p>
         : <Catalogo datos={datos} slug={ruta.slug} abrir={(id) => ir(id)} />}
-      <footer className="t-pie">{datos.agencia.nombre}</footer>
+      <PieTienda a={datos.agencia} />
     </main>
   )
 }
@@ -80,6 +86,7 @@ function Catalogo({ datos, slug, abrir }: { datos: Datos; slug: string; abrir: (
   return (
     <>
       <h1 className="t-titulo">Nuestros vehículos</h1>
+      {datos.agencia.descripcion && <p className="t-hero">{datos.agencia.descripcion}</p>}
       <div className="t-filtros">
         {([['', 'Todos'], ['usado', 'Usados'], ['0km', '0 km']] as const).map(([k, n]) => (
           <button key={k} type="button" className="t-chip" aria-pressed={tipo === k} onClick={() => setTipo(k)}>{n}</button>

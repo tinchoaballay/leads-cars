@@ -368,3 +368,13 @@ button.box.unidad:hover{box-shadow:var(--shadow-md);border-color:color-mix(in sr
 .alerta-oportunidad .btn{flex:none}
 @media (prefers-color-scheme:dark){.insignia,.alerta-oportunidad{color:#2a0905}}
 .oportunidad{display:flex;flex-direction:column;gap:6px;padding-top:10px;border-top:1px solid var(--line)}
+
+/* Mi tienda web: logo, color y vista previa */
+.logo-fila{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo-caja{display:flex;align-items:center;justify-content:center;width:96px;height:64px;border:1px dashed var(--line);border-radius:var(--r-md);background:var(--soft);overflow:hidden}
+.logo-caja img{max-width:100%;max-height:100%;object-fit:contain}
+.muestra{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.muestra[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
+input[type=color]{height:44px;padding:3px;cursor:pointer}
+.vista-previa{pointer-events:none;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--bg);overflow:hidden}
+.vista-previa .tienda{padding:12px 14px 20px}
