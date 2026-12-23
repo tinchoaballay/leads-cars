@@ -354,5 +354,17 @@ button.box.unidad:hover{box-shadow:var(--shadow-md);border-color:color-mix(in sr
 .pie-fijo .borrar{margin-top:8px;color:var(--bad);width:100%}
 
 /* Oportunidades */
-.oportunidades{display:flex;flex-direction:column;gap:10px}
+.oportunidades{display:flex;flex-direction:column;gap:10px;border:1px solid var(--caliente);border-left-width:5px;background:color-mix(in srgb,var(--caliente) 8%,var(--surface))}
+.op-unidad{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.op-unidad .btn{flex:none}
+.op-titulo{display:flex;align-items:center;gap:8px;color:var(--caliente)}
+/* Contador rojo: junto a "Para hoy" y en el título de la tarjeta */
+.insignia{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:99px;background:var(--caliente);color:#fff;font-size:12px;font-weight:700;line-height:1;animation:latido 1.6s ease-in-out infinite}
+.insignia.grande{min-width:26px;height:26px;font-size:15px;margin-left:10px;vertical-align:middle}
+.op-titulo .insignia{margin-left:0}
+@keyframes latido{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--caliente) 55%,transparent)}50%{box-shadow:0 0 0 6px transparent}}
+@media (prefers-reduced-motion:reduce){.insignia{animation:none}}
+.alerta-oportunidad{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:var(--r-md);background:var(--caliente);color:#fff;font-size:14px}
+.alerta-oportunidad .btn{flex:none}
+@media (prefers-color-scheme:dark){.insignia,.alerta-oportunidad{color:#2a0905}}
 .oportunidad{display:flex;flex-direction:column;gap:6px;padding-top:10px;border-top:1px solid var(--line)}

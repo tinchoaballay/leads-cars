@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { todo } from './todo'
 import NuevoLead from './NuevoLead'
@@ -218,6 +218,10 @@ export default function ParaHoy({
   const [ficha, setFicha] = useState<string | null>(null)
   const [registrando, setRegistrando] = useState<LeadPantalla | null>(null)
   const [importando, setImportando] = useState(false)
+  // Oportunidades pendientes (las cuenta el componente Oportunidades) y aviso cuando entra una nueva.
+  const [nOport, setNOport] = useState(0)
+  const [hayNueva, setHayNueva] = useState(false)
+  const nOportAntes = useRef<number | null>(null)
 
   const cargar = useCallback(() => {
     traer()
@@ -232,8 +236,22 @@ export default function ParaHoy({
   useEffect(() => {
     cargar()
     window.addEventListener('focus', cargar)
-    return () => window.removeEventListener('focus', cargar)
+    // Cada minuto, para enterarse de oportunidades nuevas sin tener que recargar.
+    const cada = window.setInterval(cargar, 60_000)
+    return () => { window.removeEventListener('focus', cargar); window.clearInterval(cada) }
   }, [cargar])
+
+  const contarOportunidades = useCallback((n: number) => {
+    if (nOportAntes.current !== null && n > nOportAntes.current) setHayNueva(true)
+    nOportAntes.current = n
+    setNOport(n)
+  }, [])
+
+  // El número también va en el título de la pestaña del navegador.
+  useEffect(() => {
+    document.title = nOport > 0 ? `(${nOport}) Leads Automotor` : 'Leads Automotor'
+  }, [nOport])
+  useEffect(() => { if (vista === 'hoy') setHayNueva(false) }, [vista])
 
   if (error) {
     return (
@@ -280,15 +298,32 @@ export default function ParaHoy({
               }}
             >
               {n}
+              {v === 'hoy' && nOport > 0 && (
+                <span className="insignia" aria-label={`${nOport} ${nOport === 1 ? 'oportunidad' : 'oportunidades'}`}>{nOport}</span>
+              )}
             </button>
           ))}
       </nav>
+
+      {hayNueva && vista !== 'hoy' && (
+        <div className="alerta-oportunidad" role="alert">
+          <span><b>¡Nueva oportunidad!</b> Entró una unidad que le encaja a un cliente.</span>
+          <button type="button" className="btn sm" onClick={() => { setVista('hoy'); setHayNueva(false) }}>Verla</button>
+        </div>
+      )}
 
       {mensaje && (
         <div className="notice" role="status">
           {mensaje}
         </div>
       )}
+
+      <Oportunidades
+        mostrar={vista === 'hoy'}
+        leads={datos.leads}
+        abrir={(id) => { setMensaje(''); setFicha(id) }}
+        cuenta={contarOportunidades}
+      />
 
       {vista === 'resumen' ? (
         <Resumen
@@ -316,9 +351,8 @@ export default function ParaHoy({
         />
       ) : (
         <>
-          <Oportunidades leads={datos.leads} abrir={(id) => { setMensaje(''); setFicha(id) }} />
           <div>
-            <h1>Para hoy</h1>
+            <h1>Para hoy{nOport > 0 && <span className="insignia grande">{nOport}</span>}</h1>
             <p className="sub">
               {filas.length
                 ? `${filas.length} lead${filas.length > 1 ? 's' : ''} para atender, el más urgente primero`

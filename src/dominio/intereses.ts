@@ -4,7 +4,7 @@ export { CARROCERIAS, COMBUSTIBLES, TRANSMISIONES }
 
 // Lo que busca un lead: todo opcional, pero tiene que pedir algo.
 export type FormInteres = {
-  carroceria: string
+  carrocerias: string[]
   anio_desde: string
   anio_hasta: string
   puertas: string
@@ -15,12 +15,12 @@ export type FormInteres = {
 }
 
 export const INTERES_VACIO: FormInteres = {
-  carroceria: '', anio_desde: '', anio_hasta: '', puertas: '', tipo: '', marca: '', transmision: '', combustible: '',
+  carrocerias: [], anio_desde: '', anio_hasta: '', puertas: '', tipo: '', marca: '', transmision: '', combustible: '',
 }
 
 export type Interes = {
   id: string
-  carroceria: string | null
+  carrocerias: string[] | null
   anio_desde: number | null
   anio_hasta: number | null
   puertas: number | null
@@ -30,7 +30,7 @@ export type Interes = {
   combustible: string | null
 }
 
-export const estaVacio = (f: FormInteres) => Object.values(f).every((v) => v === '')
+export const estaVacio = (f: FormInteres) => Object.values(f).every((v) => (Array.isArray(v) ? v.length === 0 : v === ''))
 
 const anio = (t: string) => (t.trim() === '' ? null : Number(t))
 
@@ -48,7 +48,7 @@ export function validarInteres(f: FormInteres): string | null {
 // Lo que se guarda en la base (sin agencia ni lead).
 export function filaDeInteres(f: FormInteres) {
   return {
-    carroceria: f.carroceria || null,
+    carrocerias: f.carrocerias.length ? f.carrocerias : null,
     anio_desde: anio(f.anio_desde),
     anio_hasta: anio(f.anio_hasta),
     puertas: f.puertas ? Number(f.puertas) : null,
@@ -64,7 +64,7 @@ export function describirInteres(i: Omit<Interes, 'id'>): string {
   const anios = i.anio_desde && i.anio_hasta ? (i.anio_desde === i.anio_hasta ? `${i.anio_desde}` : `${i.anio_desde} a ${i.anio_hasta}`)
     : i.anio_desde ? `desde ${i.anio_desde}` : i.anio_hasta ? `hasta ${i.anio_hasta}` : ''
   return [
-    nombreCarroceria(i.carroceria), i.marca, anios, i.puertas ? `${i.puertas} puertas` : '',
+    (i.carrocerias ?? []).map(nombreCarroceria).join(' o '), i.marca, anios, i.puertas ? `${i.puertas} puertas` : '',
     i.tipo === '0km' ? '0 km' : i.tipo === 'usado' ? 'Usado' : '', i.transmision, i.combustible,
   ].filter(Boolean).join(' · ')
 }

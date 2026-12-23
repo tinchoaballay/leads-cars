@@ -12,11 +12,11 @@ export function FormularioInteres({ valor, cambiar }: { valor: FormInteres; camb
   const poner = (c: Partial<FormInteres>) => cambiar({ ...valor, ...c })
   return (
     <div className="f">
-      <div className="titulo">Carrocería</div>
+      <div className="titulo">Carrocería <span className="sub">(podés elegir varias)</span></div>
       <div className="chips" role="group" aria-label="Carrocería">
         {CARROCERIAS.map(([k, n]) => (
-          <button type="button" key={k} className="chip" aria-pressed={valor.carroceria === k}
-            onClick={() => poner({ carroceria: valor.carroceria === k ? '' : k })}>{n}</button>
+          <button type="button" key={k} className="chip" aria-pressed={valor.carrocerias.includes(k)}
+            onClick={() => poner({ carrocerias: valor.carrocerias.includes(k) ? valor.carrocerias.filter((x) => x !== k) : [...valor.carrocerias, k] })}>{n}</button>
         ))}
       </div>
       <div className="grilla">
@@ -74,7 +74,7 @@ export function QueBusca({ leadId, telefono, tienda, cerrado }: {
 
   const cargar = useCallback(async () => {
     const [i, u] = await Promise.all([
-      db.from('lead_intereses').select('id,carroceria,anio_desde,anio_hasta,puertas,tipo,marca,transmision,combustible').eq('lead_id', leadId).order('creada_en'),
+      db.from('lead_intereses').select('id,carrocerias,anio_desde,anio_hasta,puertas,tipo,marca,transmision,combustible').eq('lead_id', leadId).order('creada_en'),
       db.rpc('unidades_para_lead', { p_lead: leadId }),
     ])
     if (i.error) return setAviso(i.error.message)
