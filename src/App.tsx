@@ -30,7 +30,10 @@ const db = supabase!
 const fecha = (v: string) => new Date(v).toLocaleDateString('es-AR')
 const salir = () => db.auth.signOut()
 // El enlace que comparte el gerente termina en ?invitacion
-const invitado = new URLSearchParams(window.location.search).has('invitacion')
+const parametros = new URLSearchParams(window.location.search)
+const invitado = parametros.has('invitacion')
+// La landing lleva a /?registro (crear cuenta) o /?ingresar (entrar)
+const quiereRegistro = parametros.has('registro')
 
 function traducir(mensaje: string) {
   if (/invalid login/i.test(mensaje)) return 'Email o contraseña incorrectos.'
@@ -54,7 +57,7 @@ function Tarjeta({ titulo, children }: { titulo: string; children: ReactNode }) 
 }
 
 function Ingreso() {
-  const [registro, setRegistro] = useState(invitado)
+  const [registro, setRegistro] = useState(invitado || quiereRegistro)
   const [aviso, setAviso] = useState('')
   const [ocupado, setOcupado] = useState(false)
 
@@ -101,6 +104,7 @@ function Ingreso() {
       <button className="link" onClick={() => { setRegistro(!registro); setAviso('') }}>
         {registro ? 'Ya tengo cuenta' : 'Crear cuenta gratis'}
       </button>
+      {!invitado && <a className="link" href="/">Volver al inicio</a>}
     </Tarjeta>
   )
 }
