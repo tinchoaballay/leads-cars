@@ -1,7 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;.lp 500;600;700&family=Montserrat:wght@300;400;500;600;700;800&display=swap');
-
-/* Landing de Gentork. Todo vive bajo .lp para no tocar la app.
-   Identidad: azul marino,.lp azul eléctrico,.lp celeste; Montserrat (títulos) e Inter (texto). */
+/* Landing de Gentork. Todo vive bajo .lp para no tocar la app. Identidad: azul marino, azul electrico, celeste; Montserrat e Inter. */
 .lp{
   --navy:#062255;--navy-2:#0d3f8f;--navy-d:#04173d;
   --blue:#0066ff;--sky:#6dcbff;--ice:#f0f5ff;--ink:#041636;--mut:#4a5b7d;
