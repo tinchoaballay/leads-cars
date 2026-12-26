@@ -151,7 +151,7 @@ export default function Landing() {
         </div>
         <div className="lp-wrap lp-hero-in">
           <div className="lp-hero-txt">
-            <p className="lp-eyebrow claro rv" style={{ ['--i' as string]: 0 }}><i />Tecnología para el negocio automotor</p>
+            <p className="lp-eyebrow claro rv" style={{ ['--i' as string]: 0 }}><i />Software para concesionarias</p>
             <h1 className="rv" style={{ ['--i' as string]: 1 }}>
               <b>Inteligencia comercial</b>
               <span>para el negocio automotor</span>
