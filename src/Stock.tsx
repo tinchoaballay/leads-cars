@@ -4,6 +4,7 @@ import { todo } from './todo'
 import { ETAPAS } from './dominio/tipos'
 import ConfigTienda from './ConfigTienda'
 import Rendimiento from './Rendimiento'
+import EstadisticasTienda from './EstadisticasTienda'
 import { enlaceCompartir, mensajeCompartir, rutaTienda } from './dominio/tienda'
 import { comprimirFoto, urlFoto } from './fotos'
 import {
@@ -47,6 +48,7 @@ export default function Stock({ esGerente }: { esGerente: boolean }) {
   const [vistas, setVistas] = useState<Map<string, Vistas> | null>(null)
   const [busquedas, setBusquedas] = useState<Busqueda[]>([])
   const [rend, setRend] = useState<Unidad | null>(null)
+  const [verStats, setVerStats] = useState(false)
 
   const cargar = useCallback(async () => {
     try {
@@ -79,6 +81,18 @@ export default function Stock({ esGerente }: { esGerente: boolean }) {
   if (error) return <div className="notice" role="alert">No pudimos cargar el stock: {error} <button className="btn sm" onClick={() => void cargar()}>Reintentar</button></div>
   if (!unidades) return <p className="sub">Cargando…</p>
 
+  if (verStats) {
+    return (
+      <>
+        <EstadisticasTienda
+          unidades={unidades.map((u) => ({ id: u.id, titulo: tituloUnidad(u), publicada: u.publicada, estado: u.estado }))}
+          volver={() => setVerStats(false)}
+          editar={(id) => { setVerStats(false); setAbierta(unidades.find((u) => u.id === id) ?? null) }}
+        />
+      </>
+    )
+  }
+
   const q = buscar.trim().toLowerCase()
   const visibles = unidades.filter((u) =>
     (estado === 'todas' || (estado === 'vendida' ? u.estado === 'vendida' : u.estado !== 'vendida')) &&
@@ -105,7 +119,7 @@ export default function Stock({ esGerente }: { esGerente: boolean }) {
 
       {mensaje && <div className="notice" role="status">{mensaje}</div>}
 
-      {vistas && <ResumenTienda unidades={unidades} vistas={vistas} busquedas={busquedas} />}
+      {vistas && <ResumenTienda vistas={vistas} busquedas={busquedas.length} abrir={() => setVerStats(true)} />}
 
       <div className="chips">
         {([['activas', 'En venta'], ['vendida', 'Vendidas'], ['todas', 'Todas']] as const).map(([k, n]) => (
@@ -191,27 +205,20 @@ function textoRendimiento(u: Unidad, v: Vistas | undefined): string {
   return `${v.ficha} ${v.ficha === 1 ? 'visita' : 'visitas'} · ${v.whatsapp} ${v.whatsapp === 1 ? 'clic' : 'clics'} · 30 días`
 }
 
-// Resumen de la tienda arriba del stock: cuánto se miró y qué buscaron sin encontrar.
-function ResumenTienda({ unidades, vistas, busquedas }: { unidades: Unidad[]; vistas: Map<string, Vistas>; busquedas: Busqueda[] }) {
+// Resumen de la tienda arriba del stock: al tocarlo se abre la pantalla de estadísticas.
+function ResumenTienda({ vistas, busquedas, abrir }: { vistas: Map<string, Vistas>; busquedas: number; abrir: () => void }) {
   const total = [...vistas.values()].reduce((a, v) => ({ ficha: a.ficha + v.ficha, whatsapp: a.whatsapp + v.whatsapp }), { ficha: 0, whatsapp: 0 })
-  const masVista = unidades.filter((u) => vistas.get(u.id)?.ficha).sort((a, b) => vistas.get(b.id)!.ficha - vistas.get(a.id)!.ficha)[0]
   return (
-    <details className="box resumen-tienda">
-      <summary>
-        <b>Tienda web · últimos 30 días</b>
-        <span className="sub">{total.ficha} {total.ficha === 1 ? 'visita' : 'visitas'} a fichas · {total.whatsapp} {total.whatsapp === 1 ? 'clic' : 'clics'} en WhatsApp</span>
-      </summary>
-      {total.ficha === 0 && busquedas.length === 0 && <p className="sub">Todavía no hay visitas registradas. Aparecen cuando alguien abre tu tienda con el enlace de "Mi tienda".</p>}
-      {masVista && <p>La más vista: <b>{tituloUnidad(masVista)}</b> ({vistas.get(masVista.id)!.ficha} {vistas.get(masVista.id)!.ficha === 1 ? 'visita' : 'visitas'}).</p>}
-      {busquedas.length > 0 && (
-        <>
-          <div className="titulo">Lo que buscaron y no encontraron</div>
-          {busquedas.map((b) => <div className="linea" key={b.clave}><span>{b.clave}</span><span className="sub">{b.veces} {b.veces === 1 ? 'vez' : 'veces'}</span></div>)}
-          <p className="sub">Es demanda que hoy no tenés en stock.</p>
-        </>
-      )}
-      <p className="sub">Tocá "Rendimiento" en cada unidad para ver el detalle.</p>
-    </details>
+    <button type="button" className="box resumen-tienda" onClick={abrir}>
+      <span className="resumen-datos">
+        <b>Estadísticas de la tienda web</b>
+        <span className="sub">
+          Últimos 30 días: {total.ficha} {total.ficha === 1 ? 'visita' : 'visitas'} a fichas · {total.whatsapp} {total.whatsapp === 1 ? 'clic' : 'clics'} en WhatsApp
+          {busquedas > 0 ? ' · hay búsquedas sin resultado' : ''}
+        </span>
+      </span>
+      <span aria-hidden="true">›</span>
+    </button>
   )
 }
 
