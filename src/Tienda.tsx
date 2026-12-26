@@ -6,7 +6,7 @@ import { enlaceWhatsApp, leerRuta, mensajeConsulta, rutaTienda } from './dominio
 import { claseMarca, estiloMarca, type AgenciaPublica } from './dominio/marca'
 import { CabeceraTienda, PieTienda } from './MarcaTienda'
 import { claveBusqueda } from './dominio/estadisticas'
-import { registrar } from './estadisticasTienda'
+import { registrar } from './registroTienda'
 import { CARROCERIAS, categoriaUnidad, COLORES, formatearKm, formatearPrecio, tituloUnidad } from './dominio/unidades'
 import './tienda.css'
 
