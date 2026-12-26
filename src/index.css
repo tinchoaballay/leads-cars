@@ -378,3 +378,25 @@ button.box.unidad:hover{box-shadow:var(--shadow-md);border-color:color-mix(in sr
 input[type=color]{height:44px;padding:3px;cursor:pointer}
 .vista-previa{pointer-events:none;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--bg);overflow:hidden}
 .vista-previa .tienda{padding:12px 14px 20px}
+
+/* Rendimiento de cada unidad */
+.unidad-caja{display:flex;flex-direction:column;min-width:0}
+.unidad-caja>button.box.unidad{border-bottom-left-radius:0;border-bottom-right-radius:0;flex:1}
+.unidad-rend{display:flex;align-items:center;gap:8px;width:100%;font:inherit;font-size:13px;color:var(--ink);text-align:left;cursor:pointer;padding:9px 12px;background:var(--soft);border:1px solid var(--line);border-top:0;border-radius:0 0 var(--r-lg) var(--r-lg)}
+.unidad-rend span:nth-of-type(1){flex:1;color:var(--muted);min-width:0}
+.unidad-rend:hover{background:color-mix(in srgb,var(--accent) 10%,var(--soft))}
+.resumen-tienda summary{display:flex;flex-direction:column;gap:2px;cursor:pointer}
+.rend-tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rend-tile{display:flex;flex-direction:column;gap:2px;padding:12px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface)}
+.rend-tile b{font-size:26px;line-height:1.1}
+.rend-var{font-size:12px;color:var(--muted)}
+.rend-var.sube{color:var(--ok)}
+.rend-var.baja{color:var(--caliente)}
+.rend-barras{display:flex;align-items:flex-end;gap:2px;height:90px;padding:6px;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface)}
+.rend-barra{flex:1;height:100%;display:flex;align-items:flex-end;min-width:0}
+.rend-barra i{display:block;width:100%;border-radius:3px 3px 0 0;background:var(--accent)}
+.rend-diag{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:12px 14px;border-radius:var(--r-md);border:1px solid var(--line);border-left-width:5px;background:var(--surface)}
+.rend-diag span{color:var(--ink)}
+.rend-diag.ok{border-left-color:var(--ok)}
+.rend-diag.info{border-left-color:var(--frio)}
+.rend-diag.alerta{border-left-color:var(--tibio);background:color-mix(in srgb,var(--tibio) 8%,var(--surface))}

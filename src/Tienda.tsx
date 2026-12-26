@@ -5,6 +5,8 @@ import { normalizarTelefono } from './dominio/telefono'
 import { enlaceWhatsApp, leerRuta, mensajeConsulta, rutaTienda } from './dominio/tienda'
 import { claseMarca, estiloMarca, type AgenciaPublica } from './dominio/marca'
 import { CabeceraTienda, PieTienda } from './MarcaTienda'
+import { claveBusqueda } from './dominio/estadisticas'
+import { registrar } from './estadisticasTienda'
 import { CARROCERIAS, categoriaUnidad, COLORES, formatearKm, formatearPrecio, tituloUnidad } from './dominio/unidades'
 import './tienda.css'
 
@@ -80,6 +82,18 @@ function Catalogo({ datos, slug, abrir }: { datos: Datos; slug: string; abrir: (
   const visibles = datos.unidades.filter((u) =>
     (!tipo || u.tipo === tipo) && (!carroceria || u.carroceria === carroceria) &&
     (!q || `${tituloUnidad(u)} ${nombreColor(u.color)} ${categoriaUnidad(u.carroceria, u.puertas)}`.toLowerCase().includes(q)))
+  // Medición anónima: qué unidades se mostraron (una vez por sesión) y qué buscaron sin encontrar nada.
+  const idsVisibles = visibles.map((u) => u.id).join(',')
+  useEffect(() => {
+    if (idsVisibles) void registrar(slug, 'catalogo', idsVisibles.split(','))
+  }, [slug, idsVisibles])
+  useEffect(() => {
+    if (visibles.length > 0 || datos.unidades.length === 0) return
+    const clave = claveBusqueda({ texto: q, tipo, carroceria: CARROCERIAS.find(([k]) => k === carroceria)?.[1].toLowerCase() ?? '' })
+    if (!clave) return
+    const espera = window.setTimeout(() => void registrar(slug, 'busqueda_vacia', [], clave), 1500)
+    return () => window.clearTimeout(espera)
+  }, [slug, visibles.length, datos.unidades.length, q, tipo, carroceria])
   // Solo se ofrecen las categorías que hoy tienen unidades.
   const presentes = CARROCERIAS.filter(([k]) => datos.unidades.some((u) => u.carroceria === k))
 
@@ -127,6 +141,7 @@ function Detalle({ u, datos, slug, volver }: { u: Unidad; datos: Datos; slug: st
   const [foto, setFoto] = useState(0)
   const titulo = tituloUnidad(u)
   const enlace = `${window.location.origin}${rutaTienda(slug, u.id)}`
+  useEffect(() => { void registrar(slug, 'ficha', [u.id]) }, [slug, u.id])
   const datosFicha: [string, string | null][] = [
     ['Carrocería', categoriaUnidad(u.carroceria, u.puertas) || null], ['Año', String(u.anio)], ['Kilómetros', formatearKm(u.tipo, u.km) || null], ['Color', nombreColor(u.color)],
     ['Combustible', u.combustible], ['Transmisión', u.transmision],
@@ -160,7 +175,8 @@ function Detalle({ u, datos, slug, volver }: { u: Unidad; datos: Datos; slug: st
           </dl>
           {u.descripcion && <p className="t-desc">{u.descripcion}</p>}
           {datos.agencia.whatsapp && (
-            <a className="t-btn grande" href={enlaceWhatsApp(datos.agencia.whatsapp, mensajeConsulta(titulo, enlace))} target="_blank" rel="noopener">Consultar por WhatsApp</a>
+            <a className="t-btn grande" href={enlaceWhatsApp(datos.agencia.whatsapp, mensajeConsulta(titulo, enlace))} target="_blank" rel="noopener"
+              onClick={() => void registrar(slug, 'wpp', [u.id])}>Consultar por WhatsApp</a>
           )}
           <Formulario slug={slug} unidad={u.id} />
         </div>

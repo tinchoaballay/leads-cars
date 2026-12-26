@@ -3,6 +3,7 @@ import { supabase } from './supabase'
 import { todo } from './todo'
 import { ETAPAS } from './dominio/tipos'
 import ConfigTienda from './ConfigTienda'
+import Rendimiento from './Rendimiento'
 import { enlaceCompartir, mensajeCompartir, rutaTienda } from './dominio/tienda'
 import { comprimirFoto, urlFoto } from './fotos'
 import {
@@ -21,6 +22,8 @@ type Unidad = {
   creada_en: string; vendida_en: string | null
 }
 type Consulta = { total: number; abiertas: number }
+type Vistas = { catalogo: number; ficha: number; whatsapp: number }
+type Busqueda = { clave: string; veces: number }
 
 const fotosOrdenadas = (u: Unidad) => [...u.unidad_fotos].sort((a, b) => a.orden - b.orden)
 const nombreColor = (c: string) => COLORES.find(([k]) => k === c)?.[1] ?? c
@@ -40,6 +43,10 @@ export default function Stock({ esGerente }: { esGerente: boolean }) {
   const [sinConsultas, setSinConsultas] = useState(false)
   const [tienda, setTienda] = useState(false)
   const [datosTienda, setDatosTienda] = useState<{ slug: string; mostrar_precios: boolean } | null>(null)
+  // Estadísticas de la tienda (últimos 30 días). Si todavía no está la migración, el stock funciona igual sin ellas.
+  const [vistas, setVistas] = useState<Map<string, Vistas> | null>(null)
+  const [busquedas, setBusquedas] = useState<Busqueda[]>([])
+  const [rend, setRend] = useState<Unidad | null>(null)
 
   const cargar = useCallback(async () => {
     try {
@@ -56,6 +63,12 @@ export default function Stock({ esGerente }: { esGerente: boolean }) {
       setUnidades(filas)
       setAgenciaId(perfil.data.agencia_id as string)
       setError('')
+      const [st, bu] = await Promise.all([db.rpc('stats_unidades', { p_dias: 30 }), db.rpc('busquedas_sin_resultado', { p_dias: 30 })])
+      if (st.error) setVistas(null)
+      else {
+        setVistas(new Map((st.data as { unidad_id: string; catalogo: number; ficha: number; whatsapp: number }[]).map((x) => [x.unidad_id, { catalogo: Number(x.catalogo), ficha: Number(x.ficha), whatsapp: Number(x.whatsapp) }])))
+        setBusquedas(bu.error ? [] : (bu.data as Busqueda[]).map((x) => ({ clave: x.clave, veces: Number(x.veces) })))
+      }
     } catch (e) {
       setError((e as Error).message)
     }
@@ -92,6 +105,8 @@ export default function Stock({ esGerente }: { esGerente: boolean }) {
 
       {mensaje && <div className="notice" role="status">{mensaje}</div>}
 
+      {vistas && <ResumenTienda unidades={unidades} vistas={vistas} busquedas={busquedas} />}
+
       <div className="chips">
         {([['activas', 'En venta'], ['vendida', 'Vendidas'], ['todas', 'Todas']] as const).map(([k, n]) => (
           <button key={k} type="button" className="chip" aria-pressed={estado === k} onClick={() => setEstado(k)}>{n}</button>
@@ -116,7 +131,8 @@ export default function Stock({ esGerente }: { esGerente: boolean }) {
         {visibles.map((u) => {
           const portada = fotosOrdenadas(u)[0]
           return (
-            <button type="button" key={u.id} className="box unidad" onClick={() => setAbierta(u)}>
+            <div key={u.id} className="unidad-caja">
+            <button type="button" className="box unidad" onClick={() => setAbierta(u)}>
               <span className="unidad-foto">
                 {portada ? <img src={urlFoto(portada.ruta)} alt="" loading="lazy" /> : <span className="sub">Sin foto</span>}
               </span>
@@ -136,9 +152,21 @@ export default function Stock({ esGerente }: { esGerente: boolean }) {
                 </span>
               </span>
             </button>
+            {vistas && (
+              <button type="button" className="unidad-rend" onClick={() => setRend(u)}>
+                <b>Rendimiento</b>
+                <span>{textoRendimiento(u, vistas.get(u.id))}</span>
+                <span aria-hidden="true">›</span>
+              </button>
+            )}
+            </div>
           )
         })}
       </div>
+
+      {rend && (
+        <Rendimiento unidad={{ id: rend.id, titulo: tituloUnidad(rend) }} cerrar={() => setRend(null)} editar={() => { setAbierta(rend); setRend(null) }} />
+      )}
 
       {tienda && <ConfigTienda cerrar={() => setTienda(false)} />}
 
@@ -153,6 +181,37 @@ export default function Stock({ esGerente }: { esGerente: boolean }) {
         />
       )}
     </>
+  )
+}
+
+function textoRendimiento(u: Unidad, v: Vistas | undefined): string {
+  if (u.estado === 'vendida') return 'ver historial'
+  if (!u.publicada) return 'sin publicar en la tienda'
+  if (!v || (!v.ficha && !v.whatsapp)) return 'sin visitas todavía'
+  return `${v.ficha} ${v.ficha === 1 ? 'visita' : 'visitas'} · ${v.whatsapp} ${v.whatsapp === 1 ? 'clic' : 'clics'} · 30 días`
+}
+
+// Resumen de la tienda arriba del stock: cuánto se miró y qué buscaron sin encontrar.
+function ResumenTienda({ unidades, vistas, busquedas }: { unidades: Unidad[]; vistas: Map<string, Vistas>; busquedas: Busqueda[] }) {
+  const total = [...vistas.values()].reduce((a, v) => ({ ficha: a.ficha + v.ficha, whatsapp: a.whatsapp + v.whatsapp }), { ficha: 0, whatsapp: 0 })
+  const masVista = unidades.filter((u) => vistas.get(u.id)?.ficha).sort((a, b) => vistas.get(b.id)!.ficha - vistas.get(a.id)!.ficha)[0]
+  return (
+    <details className="box resumen-tienda">
+      <summary>
+        <b>Tienda web · últimos 30 días</b>
+        <span className="sub">{total.ficha} {total.ficha === 1 ? 'visita' : 'visitas'} a fichas · {total.whatsapp} {total.whatsapp === 1 ? 'clic' : 'clics'} en WhatsApp</span>
+      </summary>
+      {total.ficha === 0 && busquedas.length === 0 && <p className="sub">Todavía no hay visitas registradas. Aparecen cuando alguien abre tu tienda con el enlace de "Mi tienda".</p>}
+      {masVista && <p>La más vista: <b>{tituloUnidad(masVista)}</b> ({vistas.get(masVista.id)!.ficha} {vistas.get(masVista.id)!.ficha === 1 ? 'visita' : 'visitas'}).</p>}
+      {busquedas.length > 0 && (
+        <>
+          <div className="titulo">Lo que buscaron y no encontraron</div>
+          {busquedas.map((b) => <div className="linea" key={b.clave}><span>{b.clave}</span><span className="sub">{b.veces} {b.veces === 1 ? 'vez' : 'veces'}</span></div>)}
+          <p className="sub">Es demanda que hoy no tenés en stock.</p>
+        </>
+      )}
+      <p className="sub">Tocá "Rendimiento" en cada unidad para ver el detalle.</p>
+    </details>
   )
 }
 
