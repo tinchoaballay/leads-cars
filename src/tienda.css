@@ -4,9 +4,9 @@
 /* Con color de marca (lo fija la agencia): el color de enlaces se ajusta al fondo claro u oscuro para que se lea */
 .tienda.con-marca{--m-link:var(--m-link-c)}
 @media(prefers-color-scheme:dark){.tienda.con-marca{--m-link:var(--m-link-o)}}
-.tienda h1,.tienda h2{font-family:Manrope,Inter,sans-serif;margin:0}
+.tienda h1,.tienda h2{font-family:Montserrat,Inter,sans-serif;margin:0}
 .t-barra{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:6px 0 12px;margin-bottom:16px;border-bottom:3px solid var(--m-solido)}
-.t-marca{display:flex;align-items:center;gap:10px;background:none;border:0;font:800 20px Manrope,Inter,sans-serif;color:var(--ink);cursor:pointer;padding:0;text-align:left}
+.t-marca{display:flex;align-items:center;gap:10px;background:none;border:0;font:800 20px Montserrat,Inter,sans-serif;color:var(--ink);cursor:pointer;padding:0;text-align:left}
 .t-titulo{font-size:26px;margin:4px 0 12px}
 .t-sub{color:var(--muted);font-size:14px;margin:0}
 .t-vacio{color:var(--muted);text-align:center;padding:40px 8px}
@@ -24,7 +24,7 @@
 .t-foto img,.t-galeria img{width:100%;height:100%;object-fit:cover}
 .t-sello{position:absolute;top:10px;left:10px;background:var(--tibio);color:#fff;border-radius:99px;padding:3px 11px;font-size:12px;font-weight:600}
 .t-datos{display:flex;flex-direction:column;gap:3px;padding:12px 14px 14px}
-.t-precio{font:700 18px Manrope,Inter,sans-serif;margin-top:4px}
+.t-precio{font:700 18px Montserrat,Inter,sans-serif;margin-top:4px}
 .t-precio.grande{font-size:26px;margin:8px 0}
 .t-detalle{display:grid;gap:24px;margin-top:8px}
 @media(min-width:800px){.t-detalle{grid-template-columns:1.2fr 1fr}}

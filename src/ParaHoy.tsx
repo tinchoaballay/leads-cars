@@ -249,7 +249,7 @@ export default function ParaHoy({
 
   // El número también va en el título de la pestaña del navegador.
   useEffect(() => {
-    document.title = nOport > 0 ? `(${nOport}) Leads Automotor` : 'Leads Automotor'
+    document.title = nOport > 0 ? `(${nOport}) GENTORK` : 'GENTORK'
   }, [nOport])
   useEffect(() => { if (vista === 'hoy') setHayNueva(false) }, [vista])
 

@@ -3,6 +3,9 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase } from './supabase'
 import { CONTACTO_EMAIL } from './config'
 import ParaHoy from './ParaHoy'
+import Cabecera from './Cabecera'
+import Logo from './landing/Logo'
+import { Rombos } from './landing/Formas'
 import './index.css'
 
 type Estado = {
@@ -46,12 +49,14 @@ function traducir(mensaje: string) {
 
 function Tarjeta({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <main className="centro">
-      <div className="box">
-        <div className="brand">Leads</div>
+    <main className="acceso">
+      <div className="acceso-bg" aria-hidden="true"><Rombos /></div>
+      <span className="acceso-logo"><Logo alto={30} /></span>
+      <div className="box acceso-card">
         <h1>{titulo}</h1>
         {children}
       </div>
+      <p className="acceso-pie">Inteligencia comercial para el negocio automotor</p>
     </main>
   )
 }
@@ -390,7 +395,18 @@ function Cuenta({ session }: { session: Session }) {
   if (panel && datos.admin) return <PanelAdmin volver={() => { setPanel(false); void cargar() }} />
 
   const { estado, admin, invitacion } = datos
-  if (verEquipo) return <Equipo volver={() => setVerEquipo(false)} />
+  const cab = estado && estado.tiene_acceso && (
+    <Cabecera
+      nombre={estado.nombre}
+      agencia={estado.agencia}
+      rol={estado.rol}
+      esAdmin={admin}
+      verEquipo={() => setVerEquipo(true)}
+      verAdmin={() => setPanel(true)}
+      salir={salir}
+    />
+  )
+  if (verEquipo) return <>{cab}<Equipo volver={() => setVerEquipo(false)} /></>
   const botonAdmin = admin && <button className="btn" onClick={() => setPanel(true)}>Panel de superadmin</button>
 
   if (!estado) {
@@ -410,20 +426,15 @@ function Cuenta({ session }: { session: Session }) {
   if (!estado.tiene_acceso) return <><Bloqueada estado={estado} /><div className="centro-pie">{botonAdmin}</div></>
 
   return (
-    <main className="pagina">
-      <header className="fila barra">
-        <div><div className="brand">Leads</div><div className="sub">{estado.nombre} · {estado.agencia}</div></div>
-        <div className="acciones">
-          {estado.rol === 'gerente' && <button className="btn sm" onClick={() => setVerEquipo(true)}>Mi equipo</button>}
-          {admin && <button className="btn sm" onClick={() => setPanel(true)}>Superadmin</button>}
-          <button className="btn sm" onClick={salir}>Salir</button>
-        </div>
-      </header>
-      {estado.estado === 'prueba' && estado.vence_en && (
-        <div className="notice">Tu prueba gratis dura hasta el {fecha(estado.vence_en)}.</div>
-      )}
-      <ParaHoy esGerente={estado.rol === 'gerente'} agencia={estado.agencia} />
-    </main>
+    <>
+      {cab}
+      <main className="pagina">
+        {estado.estado === 'prueba' && estado.vence_en && (
+          <div className="notice">Tu prueba gratis dura hasta el {fecha(estado.vence_en)}.</div>
+        )}
+        <ParaHoy esGerente={estado.rol === 'gerente'} agencia={estado.agencia} />
+      </main>
+    </>
   )
 }
 
