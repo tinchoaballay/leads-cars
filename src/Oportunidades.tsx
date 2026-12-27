@@ -7,7 +7,7 @@ import { enlaceCompartir, mensajeCompartir, rutaTienda } from './dominio/tienda'
 type Oportunidad = { id: string; lead_id: string; unidad_id: string; interes_id: string | null; creada_en: string }
 type UnidadFila = {
   id: string; marca: string; modelo: string; version: string; anio: number; tipo: string; km: number | null
-  carroceria: string | null; puertas: number | null; precio: number | null; moneda: string; publicada: boolean; estado: string
+  carroceria: string | null; puertas: number | null; cilindrada: number | null; precio: number | null; moneda: string; publicada: boolean; estado: string
 }
 type LeadMin = { id: string; etapa: string; cliente: string; telefono: string }
 
@@ -37,8 +37,8 @@ export default function Oportunidades({ leads, abrir, mostrar, cuenta }: {
     const ops = o.data as Oportunidad[]
     if (!ops.length) return setFilas([])
     const [u, i] = await Promise.all([
-      db.from('unidades').select('id,marca,modelo,version,anio,tipo,km,carroceria,puertas,precio,moneda,publicada,estado').in('id', [...new Set(ops.map((x) => x.unidad_id))]),
-      db.from('lead_intereses').select('id,carrocerias,anio_desde,anio_hasta,puertas,tipo,marca,transmision,combustible').in('id', ops.map((x) => x.interes_id).filter(Boolean) as string[]),
+      db.from('unidades').select('id,marca,modelo,version,anio,tipo,km,carroceria,puertas,cilindrada,precio,moneda,publicada,estado').in('id', [...new Set(ops.map((x) => x.unidad_id))]),
+      db.from('lead_intereses').select('id,tipo_vehiculo,carrocerias,anio_desde,anio_hasta,puertas,cilindrada_desde,cilindrada_hasta,tipo,marca,transmision,combustible').in('id', ops.map((x) => x.interes_id).filter(Boolean) as string[]),
     ])
     const unidades = new Map((u.data as UnidadFila[] ?? []).map((x) => [x.id, x]))
     const intereses = new Map((i.data as Interes[] ?? []).map((x) => [x.id, x]))
@@ -99,7 +99,7 @@ export default function Oportunidades({ leads, abrir, mostrar, cuenta }: {
                 <div className="op-unidad" key={o.id}>
                   <span>
                     {tituloUnidad(u)}
-                    <span className="sub"> · {[categoriaUnidad(u.carroceria, u.puertas), formatearKm(u.tipo, u.km), tienda?.mostrar_precios === false ? '' : formatearPrecio(u.precio, u.moneda)].filter(Boolean).join(' · ')}</span>
+                    <span className="sub"> · {[categoriaUnidad(u.carroceria, u.puertas, u.cilindrada), formatearKm(u.tipo, u.km), tienda?.mostrar_precios === false ? '' : formatearPrecio(u.precio, u.moneda)].filter(Boolean).join(' · ')}</span>
                   </span>
                   <a className="btn sm p" target="_blank" rel="noopener"
                     href={enlaceCompartir(mensajeCompartir(u, enlace, tienda?.mostrar_precios ?? true), lead.telefono)}

@@ -157,7 +157,7 @@ export default function Landing() {
               <span>para el negocio automotor</span>
             </h1>
             <p className="lp-lead rv" style={{ ['--i' as string]: 2 }}>
-              Clientes, equipo comercial, inventario y tienda web en una sola plataforma.
+              Clientes, equipo comercial, inventario y tienda web en una sola plataforma, para concesionarias de autos y de motos.
               Más contexto para cada decisión, más oportunidades para cada unidad.
             </p>
             <div className="lp-hero-btns rv" style={{ ['--i' as string]: 3 }}>
@@ -269,7 +269,7 @@ export default function Landing() {
             {[
               { n: 'Martín G.', a: 'Corolla 2023', s: 82, t: 'caliente', m: 'Pidió precio y agendó visita' },
               { n: 'Lucía P.', a: 'Hilux 0 km', s: 54, t: 'tibio', m: 'Consultó financiación' },
-              { n: 'Diego R.', a: 'Onix 2021', s: 21, t: 'frio', m: 'Sin respuesta hace 6 días' },
+              { n: 'Diego R.', a: 'Yamaha MT-03 2022', s: 21, t: 'frio', m: 'Sin respuesta hace 6 días' },
             ].map((l, i) => (
               <div className={`lead-fila ${l.t} rv`} key={l.n} style={{ ['--i' as string]: i }}>
                 <div className="av">{l.n.split(' ').map((p) => p[0]).join('')}</div>

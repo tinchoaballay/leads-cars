@@ -199,7 +199,7 @@ export default function ListaLeads({
 
       <input
         type="search"
-        placeholder="Buscar por nombre, teléfono o auto"
+        placeholder="Buscar por nombre, teléfono o vehículo"
         aria-label="Buscar leads"
         value={f.q}
         onChange={(e) => poner('q', e.target.value)}

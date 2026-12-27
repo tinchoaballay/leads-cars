@@ -32,6 +32,16 @@ describe('unidades', () => {
     expect(categoriaUnidad('suv', null)).toBe('SUV')
     expect(categoriaUnidad(null, null)).toBe('')
   })
+  it('motos: categoría con cilindrada, sin puertas', () => {
+    expect(categoriaUnidad('naked', null, 300)).toBe('Naked 300 cc')
+    expect(categoriaUnidad('enduro', null, null)).toBe('Enduro / Trail')
+    const moto = { ...usado, tipo_vehiculo: 'moto' as const, carroceria: 'naked', cilindrada: '300', puertas: '4' }
+    expect(validarUnidad(moto)).toBeNull()
+    expect(validarUnidad({ ...moto, carroceria: '' })).toBe('Elegí la categoría')
+    expect(validarUnidad({ ...moto, cilindrada: '' })).toBe('La cilindrada debe estar entre 20 y 3000 cc')
+    expect(filaDeForm(moto)).toMatchObject({ tipo_vehiculo: 'moto', cilindrada: 300, puertas: null })
+    expect(filaDeForm({ ...usado, cilindrada: '300' })).toMatchObject({ tipo_vehiculo: 'auto', cilindrada: null })
+  })
   it('el precio es opcional pero no puede ser inválido', () => {
     expect(validarUnidad({ ...usado, precio: '' })).toBeNull()
     expect(validarUnidad({ ...usado, precio: 'mucho' })).toBe('El precio no es válido')

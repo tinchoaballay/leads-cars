@@ -140,7 +140,7 @@ export default function NuevoLead({ esGerente, config, cerrar, guardado }: {
               {dup.lead_id ? (
                 <>
                   <span>
-                    Tiene un lead abierto: {dup.auto ?? 'sin auto'} · {ETAPAS.find(([k]) => k === dup.etapa)?.[1]} · {dup.vendedor ?? 'sin asignar'}.
+                    Tiene un lead abierto: {dup.auto ?? 'sin vehículo'} · {ETAPAS.find(([k]) => k === dup.etapa)?.[1]} · {dup.vendedor ?? 'sin asignar'}.
                   </span>
                   <label className="chk"><input type="radio" name="eleccion" checked={eleccion === 'agregar'} onChange={() => setEleccion('agregar')} /> Agregar la consulta a ese lead</label>
                   <label className="chk"><input type="radio" name="eleccion" checked={eleccion === 'nuevo'} onChange={() => setEleccion('nuevo')} /> Crear un lead nuevo</label>
@@ -150,16 +150,16 @@ export default function NuevoLead({ esGerente, config, cerrar, guardado }: {
           )}
           <label>DNI (opcional)<input name="dni" inputMode="numeric" autoComplete="off" placeholder="Solo números" /></label>
 
-          <div className="titulo">Auto de interés</div>
+          <div className="titulo">Vehículo de interés</div>
           {autos.map((a, i) => (
             <div className="auto-fila" key={i}>
               <div style={{ flex: 1 }}><CamposAuto valor={a} cambiar={(v) => cambiarAuto(i, v)} etiqueta={` ${i + 1}`} /></div>
-              {i > 0 && <button type="button" className="btn sm" aria-label="Quitar este auto" onClick={() => setAutos((x) => x.filter((_, j) => j !== i))}>✕</button>}
+              {i > 0 && <button type="button" className="btn sm" aria-label="Quitar este vehículo" onClick={() => setAutos((x) => x.filter((_, j) => j !== i))}>✕</button>}
             </div>
           ))}
           <button type="button" className="link" onClick={() => setAutos((a) => [...a, { ...AUTO_LEAD_VACIO }])}>+ Agregar otro auto</button>
           <details>
-            <summary>¿Busca un tipo de auto? (opcional)</summary>
+            <summary>¿Busca un tipo de vehículo? (opcional)</summary>
             <p className="sub">Si todavía no sabe cuál quiere, anotá qué busca y te avisamos cuando entre una unidad que le encaje.</p>
             <FormularioInteres valor={interes} cambiar={setInteres} />
           </details>

@@ -71,7 +71,7 @@ async function traer(id: string) {
       senales: (f.eventos_score as { senal: Senal }[]).map((e) => e.senal),
       tareas: (f.tareas as (Omit<Tarea, 'vence_en'> & { vence_en: string })[]).map((t) => ({ ...t, vence_en: new Date(t.vence_en) })),
       cliente: f.clientes.nombre as string,
-      auto: [f.marca, f.modelo, f.anio].filter(Boolean).join(' ') || 'Sin auto cargado',
+      auto: [f.marca, f.modelo, f.anio].filter(Boolean).join(' ') || 'Sin vehículo cargado',
       otrosAutos: (f.lead_autos as { id: string; marca: string | null; modelo: string | null; anio: number | null; unidad_id: string | null; creada_en: string }[])
         .sort((a, b) => a.creada_en.localeCompare(b.creada_en))
         .map((a) => ({ id: a.id, texto: [a.marca, a.modelo, a.anio].filter(Boolean).join(' ') || 'Sin datos', delStock: !!a.unidad_id })),
@@ -157,12 +157,12 @@ export default function Ficha({ id, cerrar }: { id: string; cerrar: () => void }
     const { error } = await supabase!.from('lead_autos').insert({
       agencia_id: f.agencia_id, lead_id: id, marca: texto(a.marca), modelo: texto(a.modelo), anio: texto(a.anio) ? Number(a.anio) : null, unidad_id: a.unidad_id,
     })
-    await listo(error, 'Auto agregado.')
+    await listo(error, 'Vehículo agregado.')
   }
 
   async function quitarAuto(autoId: string) {
     const { error } = await supabase!.from('lead_autos').delete().eq('id', autoId)
-    await listo(error, 'Auto quitado.')
+    await listo(error, 'Vehículo quitado.')
   }
 
   function guardarTemperatura(e: FormEvent<HTMLFormElement>) {
@@ -244,7 +244,7 @@ export default function Ficha({ id, cerrar }: { id: string; cerrar: () => void }
           )}
           {f.motivo_perdida && <div className="sub">Motivo de pérdida: {f.motivo_perdida}</div>}
 
-          <div className="titulo">Auto de interés</div>
+          <div className="titulo">Vehículo de interés</div>
           {unidad && (
             <div className="notice">
               <span>En stock: <b>{tituloUnidad(unidad)}</b> · <span className={`etiqueta ${unidad.estado}`}>{ESTADOS_UNIDAD_TXT[unidad.estado]}</span></span>
@@ -259,9 +259,9 @@ export default function Ficha({ id, cerrar }: { id: string; cerrar: () => void }
               Enviarle esta unidad por WhatsApp
             </a>
           )}
-          <EditorAuto key={`${f.marca}|${f.modelo}|${f.anio}|${f.unidad_id}`} inicial={autoInicial(f, unidad)} boton="Guardar auto" guardar={guardarAuto} />
+          <EditorAuto key={`${f.marca}|${f.modelo}|${f.anio}|${f.unidad_id}`} inicial={autoInicial(f, unidad)} boton="Guardar vehículo" guardar={guardarAuto} />
 
-          <div className="titulo">Otros autos que le interesan</div>
+          <div className="titulo">Otros vehículos que le interesan</div>
           {lead.otrosAutos.map((a) => (
             <div className="linea" key={a.id}>
               <span>{a.texto}{a.delStock && <> <span className="etiqueta">del stock</span></>}</span>

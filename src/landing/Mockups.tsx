@@ -13,7 +13,7 @@ export function MockParaHoy() {
   const filas = [
     { n: 'Martín G.', a: 'Corolla XEI 2023', m: 'Tarea vencida', t: 'c', s: 82 },
     { n: 'Lucía P.', a: 'Hilux SRV 0 km', m: 'Parece calificar a crédito', t: 't', s: 58 },
-    { n: 'Diego R.', a: 'Onix Premier 2021', m: 'Contactar hoy', t: 'f', s: 24 },
+    { n: 'Diego R.', a: 'Honda CB 300 0 km', m: 'Contactar hoy', t: 'f', s: 24 },
   ]
   return (
     <Ventana titulo="Para hoy">
@@ -47,7 +47,7 @@ export function MockFicha() {
           <span key={e} className={i <= 2 ? 'ok' : ''}>{e}</span>
         ))}
       </div>
-      <div className="mf-auto"><small>Auto de interés</small><b>Toyota Corolla XEI 2023</b><em>Disponible · 12 consultas en 30 días</em></div>
+      <div className="mf-auto"><small>Vehículo de interés</small><b>Toyota Corolla XEI 2023</b><em>Disponible · 12 consultas en 30 días</em></div>
       <div className="mf-hist">
         <div><i />Hizo visita y probó la unidad <small>hoy</small></div>
         <div><i />Pidió precio y financiación <small>ayer</small></div>
@@ -59,20 +59,24 @@ export function MockFicha() {
 }
 
 export function MockTienda() {
-  const autos = [
+  const autos: { t: string; d: string; p: string; e: string; moto?: boolean }[] = [
     { t: 'Ford Ranger XLT', d: '2022 · 48.000 km', p: 'USD 34.500', e: '' },
     { t: 'VW Polo Highline', d: '2021 · 36.000 km', p: 'USD 18.900', e: 'Reservado' },
-    { t: 'Peugeot 208 Feline', d: '0 km', p: 'Consultar', e: '' },
+    { t: 'Honda CB 300F Twister', d: '0 km · 300 cc', p: 'Consultar', e: '', moto: true },
   ]
   return (
     <div className="tel">
       <div className="tel-nch" />
       <div className="tel-top"><b>Su Agencia</b><small>Catálogo</small></div>
-      <div className="tel-filtros"><i className="on">Todos</i><i>SUV</i><i>Pickup</i><i>Sedán</i></div>
+      <div className="tel-filtros"><i className="on">Todos</i><i>Autos</i><i>Motos</i><i>Pickup</i></div>
       {autos.map((a, i) => (
         <div className="tel-card" key={a.t}>
           <div className={`tel-foto f${i}`}>
-            <svg viewBox="0 0 120 50" aria-hidden><path d="M6 36c0-6 3-9 9-10l12-11c3-3 6-4 10-4h30c5 0 8 1 11 4l11 10c9 1 14 3 14 11v3H6Z" fill="currentColor" opacity=".9" /><circle cx="32" cy="40" r="7" fill="#062255" /><circle cx="92" cy="40" r="7" fill="#062255" /></svg>
+            {a.moto ? (
+              <svg viewBox="0 0 120 50" aria-hidden><circle cx="26" cy="36" r="9" fill="none" stroke="currentColor" strokeWidth="4" /><circle cx="94" cy="36" r="9" fill="none" stroke="currentColor" strokeWidth="4" /><path d="M26 36 42 20h20l10 8h-18l-8 8M62 20l-6-8h-8M72 28l16-10h8l-2 18" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" opacity=".9" /></svg>
+            ) : (
+              <svg viewBox="0 0 120 50" aria-hidden><path d="M6 36c0-6 3-9 9-10l12-11c3-3 6-4 10-4h30c5 0 8 1 11 4l11 10c9 1 14 3 14 11v3H6Z" fill="currentColor" opacity=".9" /><circle cx="32" cy="40" r="7" fill="#062255" /><circle cx="92" cy="40" r="7" fill="#062255" /></svg>
+            )}
             {a.e && <em>{a.e}</em>}
           </div>
           <div className="tel-info"><b>{a.t}</b><small>{a.d}</small><strong>{a.p}</strong></div>

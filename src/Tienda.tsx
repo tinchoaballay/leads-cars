@@ -7,13 +7,13 @@ import { claseMarca, estiloMarca, type AgenciaPublica } from './dominio/marca'
 import { CabeceraTienda, PieTienda } from './MarcaTienda'
 import { claveBusqueda } from './dominio/estadisticas'
 import { registrar } from './registroTienda'
-import { CARROCERIAS, categoriaUnidad, COLORES, formatearKm, formatearPrecio, tituloUnidad } from './dominio/unidades'
+import { CARROCERIAS, CATEGORIAS_MOTO, categoriaUnidad, COLORES, formatearKm, formatearPrecio, tituloUnidad } from './dominio/unidades'
 import './tienda.css'
 
 type Unidad = {
   id: string; tipo: 'usado' | '0km'; marca: string; modelo: string; version: string; anio: number; km: number | null
   color: string; combustible: string | null; transmision: string | null; precio: number | null; moneda: string
-  carroceria: string | null; puertas: number | null
+  carroceria: string | null; puertas: number | null; cilindrada?: number | null; tipo_vehiculo?: 'auto' | 'moto'
   estado: 'disponible' | 'reservada'; descripcion: string | null; fotos: string[]
 }
 type Datos = { agencia: AgenciaPublica; unidades: Unidad[] }
@@ -78,10 +78,11 @@ function Catalogo({ datos, slug, abrir }: { datos: Datos; slug: string; abrir: (
   const [tipo, setTipo] = useState<'' | 'usado' | '0km'>('')
   const [buscar, setBuscar] = useState('')
   const [carroceria, setCarroceria] = useState('')
+  const [vehiculo, setVehiculo] = useState<'' | 'auto' | 'moto'>('')
   const q = buscar.trim().toLowerCase()
   const visibles = datos.unidades.filter((u) =>
-    (!tipo || u.tipo === tipo) && (!carroceria || u.carroceria === carroceria) &&
-    (!q || `${tituloUnidad(u)} ${nombreColor(u.color)} ${categoriaUnidad(u.carroceria, u.puertas)}`.toLowerCase().includes(q)))
+    (!tipo || u.tipo === tipo) && (!carroceria || u.carroceria === carroceria) && (!vehiculo || (u.tipo_vehiculo ?? 'auto') === vehiculo) &&
+    (!q || `${tituloUnidad(u)} ${nombreColor(u.color)} ${categoriaUnidad(u.carroceria, u.puertas, u.cilindrada ?? null)}`.toLowerCase().includes(q)))
   // Medición anónima: qué unidades se mostraron (una vez por sesión) y qué buscaron sin encontrar nada.
   const idsVisibles = visibles.map((u) => u.id).join(',')
   useEffect(() => {
@@ -89,13 +90,16 @@ function Catalogo({ datos, slug, abrir }: { datos: Datos; slug: string; abrir: (
   }, [slug, idsVisibles])
   useEffect(() => {
     if (visibles.length > 0 || datos.unidades.length === 0) return
-    const clave = claveBusqueda({ texto: q, tipo, carroceria: CARROCERIAS.find(([k]) => k === carroceria)?.[1].toLowerCase() ?? '' })
+    const clave = claveBusqueda({ texto: q, tipo, carroceria: [...CARROCERIAS, ...CATEGORIAS_MOTO].find(([k]) => k === carroceria)?.[1].toLowerCase() ?? '' })
     if (!clave) return
     const espera = window.setTimeout(() => void registrar(slug, 'busqueda_vacia', [], clave), 1500)
     return () => window.clearTimeout(espera)
   }, [slug, visibles.length, datos.unidades.length, q, tipo, carroceria])
   // Solo se ofrecen las categorías que hoy tienen unidades.
-  const presentes = CARROCERIAS.filter(([k]) => datos.unidades.some((u) => u.carroceria === k))
+  const hayMotos = datos.unidades.some((u) => u.tipo_vehiculo === 'moto')
+  const hayAutos = datos.unidades.some((u) => (u.tipo_vehiculo ?? 'auto') === 'auto')
+  const presentes = [...CARROCERIAS, ...CATEGORIAS_MOTO].filter(([k]) =>
+    datos.unidades.some((u) => u.carroceria === k && (!vehiculo || (u.tipo_vehiculo ?? 'auto') === vehiculo)))
 
   return (
     <>
@@ -105,12 +109,15 @@ function Catalogo({ datos, slug, abrir }: { datos: Datos; slug: string; abrir: (
         {([['', 'Todos'], ['usado', 'Usados'], ['0km', '0 km']] as const).map(([k, n]) => (
           <button key={k} type="button" className="t-chip" aria-pressed={tipo === k} onClick={() => setTipo(k)}>{n}</button>
         ))}
+        {hayMotos && hayAutos && ([['', 'Autos y motos'], ['auto', 'Autos'], ['moto', 'Motos']] as const).map(([k, n]) => (
+          <button key={k} type="button" className="t-chip" aria-pressed={vehiculo === k} onClick={() => { setVehiculo(k); setCarroceria('') }}>{n}</button>
+        ))}
         <input type="search" placeholder="Buscar marca o modelo" aria-label="Buscar" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
       </div>
       {visibles.length === 0 && <p className="t-vacio">{datos.unidades.length === 0 ? 'Pronto vamos a publicar nuevos vehículos.' : 'No hay vehículos con ese filtro.'}</p>}
       {presentes.length > 1 && (
         <div className="t-filtros">
-          <button type="button" className="t-chip" aria-pressed={carroceria === ''} onClick={() => setCarroceria('')}>Todas las carrocerías</button>
+          <button type="button" className="t-chip" aria-pressed={carroceria === ''} onClick={() => setCarroceria('')}>Todas las categorías</button>
           {presentes.map(([k, n]) => (
             <button key={k} type="button" className="t-chip" aria-pressed={carroceria === k} onClick={() => setCarroceria(k)}>{n}</button>
           ))}
@@ -126,7 +133,7 @@ function Catalogo({ datos, slug, abrir }: { datos: Datos; slug: string; abrir: (
             <span className="t-datos">
               <b>{u.marca} {u.modelo}</b>
               <span>{u.version} · {u.anio}</span>
-              {u.carroceria && <span className="t-sub">{categoriaUnidad(u.carroceria, u.puertas)}</span>}
+              {u.carroceria && <span className="t-sub">{categoriaUnidad(u.carroceria, u.puertas, u.cilindrada ?? null)}</span>}
               <span className="t-sub">{[formatearKm(u.tipo, u.km), u.transmision].filter(Boolean).join(' · ')}</span>
               {datos.agencia.mostrar_precios && <span className="t-precio">{formatearPrecio(u.precio, u.moneda)}</span>}
             </span>
@@ -143,7 +150,7 @@ function Detalle({ u, datos, slug, volver }: { u: Unidad; datos: Datos; slug: st
   const enlace = `${window.location.origin}${rutaTienda(slug, u.id)}`
   useEffect(() => { void registrar(slug, 'ficha', [u.id]) }, [slug, u.id])
   const datosFicha: [string, string | null][] = [
-    ['Carrocería', categoriaUnidad(u.carroceria, u.puertas) || null], ['Año', String(u.anio)], ['Kilómetros', formatearKm(u.tipo, u.km) || null], ['Color', nombreColor(u.color)],
+    [u.tipo_vehiculo === 'moto' ? 'Categoría' : 'Carrocería', categoriaUnidad(u.carroceria, u.puertas, u.cilindrada ?? null) || null], ['Año', String(u.anio)], ['Kilómetros', formatearKm(u.tipo, u.km) || null], ['Color', nombreColor(u.color)],
     ['Combustible', u.combustible], ['Transmisión', u.transmision],
   ]
 

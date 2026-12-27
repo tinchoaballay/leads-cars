@@ -12,8 +12,17 @@ export const COLORES: [string, string, string][] = [
   ['bordo', 'Bordó', '#6d1f2b'], ['beige', 'Beige', '#d9c7a3'], ['otro', 'Otro', '#9d8cc7'],
 ]
 export const COMBUSTIBLES = ['Nafta', 'Diésel', 'GNC', 'Híbrido', 'Eléctrico']
+export const COMBUSTIBLES_MOTO = ['Nafta', 'Eléctrico']
 export const TRANSMISIONES = ['Manual', 'Automática']
 export const MARCAS = ['Chevrolet', 'Citroën', 'Fiat', 'Ford', 'Honda', 'Hyundai', 'Jeep', 'Nissan', 'Peugeot', 'Renault', 'Toyota', 'Volkswagen']
+export const MARCAS_MOTO = ['Honda', 'Yamaha', 'Suzuki', 'Kawasaki', 'Zanella', 'Motomel', 'Corven', 'Gilera', 'Bajaj', 'KTM', 'Benelli', 'Keeway', 'Royal Enfield', 'Triumph', 'BMW', 'Ducati']
+
+// Una agencia puede vender autos, motos o las dos cosas: el tipo de vehículo va por unidad.
+export type TipoVehiculo = 'auto' | 'moto'
+export const TIPOS_VEHICULO: [TipoVehiculo, string][] = [['auto', 'Auto'], ['moto', 'Moto']]
+export const nombreTipoVehiculo = (t: TipoVehiculo) => (t === 'moto' ? 'Moto' : 'Auto')
+export const marcasDe = (t: TipoVehiculo) => (t === 'moto' ? MARCAS_MOTO : MARCAS)
+export const combustiblesDe = (t: TipoVehiculo) => (t === 'moto' ? COMBUSTIBLES_MOTO : COMBUSTIBLES)
 export const MAX_FOTOS = 12
 
 // Carrocería: la categoría principal. Puertas: dato aparte (sirve sobre todo para hatchback de 3 o 5).
@@ -22,12 +31,19 @@ export const CARROCERIAS: [string, string][] = [
   ['utilitario', 'Utilitario'], ['monovolumen', 'Monovolumen'], ['coupe', 'Coupé'], ['cabrio', 'Cabrio'],
 ]
 export const PUERTAS = [2, 3, 4, 5]
-export const nombreCarroceria = (k: string | null) => CARROCERIAS.find(([c]) => c === k)?.[1] ?? ''
-// "Hatchback 5 puertas", "SUV", o vacío si no hay categoría.
-export const categoriaUnidad = (carroceria: string | null, puertas: number | null) =>
-  [nombreCarroceria(carroceria), puertas ? `${puertas} puertas` : ''].filter(Boolean).join(' ')
+// Categorías de moto (se guardan en la misma columna que la carrocería de los autos).
+export const CATEGORIAS_MOTO: [string, string][] = [
+  ['calle', 'Calle'], ['naked', 'Naked'], ['deportiva', 'Deportiva'], ['scooter', 'Scooter'], ['enduro', 'Enduro / Trail'],
+  ['cross', 'Cross'], ['custom', 'Custom'], ['touring', 'Touring'], ['cuatriciclo', 'Cuatriciclo'], ['cargo', 'Cargo'],
+]
+export const categoriasDe = (t: TipoVehiculo) => (t === 'moto' ? CATEGORIAS_MOTO : CARROCERIAS)
+export const nombreCarroceria = (k: string | null) => [...CARROCERIAS, ...CATEGORIAS_MOTO].find(([c]) => c === k)?.[1] ?? ''
+// "Hatchback 5 puertas", "SUV", "Naked 300 cc", o vacío si no hay categoría.
+export const categoriaUnidad = (carroceria: string | null, puertas: number | null, cilindrada: number | null = null) =>
+  [nombreCarroceria(carroceria), puertas ? `${puertas} puertas` : '', cilindrada ? `${cilindrada} cc` : ''].filter(Boolean).join(' ')
 
 export type FormUnidad = {
+  tipo_vehiculo: TipoVehiculo
   tipo: TipoUnidad
   marca: string
   modelo: string
@@ -36,6 +52,7 @@ export type FormUnidad = {
   km: string
   carroceria: string
   puertas: string
+  cilindrada: string
   color: string
   combustible: string
   transmision: string
@@ -47,7 +64,7 @@ export type FormUnidad = {
 }
 
 export const FORM_VACIO: FormUnidad = {
-  tipo: 'usado', marca: '', modelo: '', version: '', anio: '', km: '', carroceria: '', puertas: '', color: '', combustible: '',
+  tipo_vehiculo: 'auto', tipo: 'usado', marca: '', modelo: '', version: '', anio: '', km: '', carroceria: '', puertas: '', cilindrada: '', color: '', combustible: '',
   transmision: '', precio: '', moneda: 'USD', descripcion: '', estado: 'disponible', publicada: false,
 }
 
@@ -69,7 +86,11 @@ export function validarUnidad(f: FormUnidad): string | null {
     const km = leerNumero(f.km)
     if (km === null || !Number.isInteger(km) || km < 0) return 'Falta el kilometraje'
   }
-  if (!f.carroceria) return 'Elegí la carrocería'
+  if (!f.carroceria) return f.tipo_vehiculo === 'moto' ? 'Elegí la categoría' : 'Elegí la carrocería'
+  if (f.tipo_vehiculo === 'moto') {
+    const cc = leerNumero(f.cilindrada)
+    if (cc === null || !Number.isInteger(cc) || cc < 20 || cc > 3000) return 'La cilindrada debe estar entre 20 y 3000 cc'
+  }
   if (!f.color) return 'Elegí el color'
   if (f.precio.trim() !== '') {
     const precio = leerNumero(f.precio)
@@ -80,7 +101,9 @@ export function validarUnidad(f: FormUnidad): string | null {
 
 // Lo que se guarda en la base (sin agencia ni id).
 export function filaDeForm(f: FormUnidad) {
+  const moto = f.tipo_vehiculo === 'moto'
   return {
+    tipo_vehiculo: f.tipo_vehiculo,
     tipo: f.tipo,
     marca: f.marca.trim(),
     modelo: f.modelo.trim(),
@@ -88,7 +111,8 @@ export function filaDeForm(f: FormUnidad) {
     anio: leerNumero(f.anio),
     km: f.tipo === 'usado' ? leerNumero(f.km) : null,
     carroceria: f.carroceria,
-    puertas: f.puertas ? Number(f.puertas) : null,
+    puertas: !moto && f.puertas ? Number(f.puertas) : null,
+    cilindrada: moto ? leerNumero(f.cilindrada) : null,
     color: f.color,
     combustible: f.combustible || null,
     transmision: f.transmision || null,
@@ -114,7 +138,7 @@ export function formatearKm(tipo: string, km: number | null): string {
   return km === null ? '' : `${new Intl.NumberFormat('es-AR').format(km)} km`
 }
 
-// Un auto del lead, con o sin unidad de stock vinculada.
+// Un vehículo del lead, con o sin unidad de stock vinculada.
 export type AutoLead = { marca: string; modelo: string; anio: string; unidad_id: string | null; unidad_texto: string }
 export const AUTO_LEAD_VACIO: AutoLead = { marca: '', modelo: '', anio: '', unidad_id: null, unidad_texto: '' }
 

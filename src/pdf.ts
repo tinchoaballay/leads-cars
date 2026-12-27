@@ -90,7 +90,7 @@ export async function descargarReporte(agencia: string, r: Rango) {
   doc.addPage()
   y = 16
   tabla(`Detalle de leads con movimiento (${datos.detalle.length})`,
-    ['Cliente', 'Teléfono', 'Auto', 'Origen', 'Vendedor', 'Cargado', 'Etapa actual', 'Motivo de pérdida'],
+    ['Cliente', 'Teléfono', 'Vehículo', 'Origen', 'Vendedor', 'Cargado', 'Etapa actual', 'Motivo de pérdida'],
     datos.detalle.map((l) => [
       l.cliente, l.telefono, l.auto, l.origen, nombre(l.vendedorId), dia(l.creado_en),
       ETAPAS.find(([k]) => k === l.etapa)![1], l.motivoPerdida ?? '',
