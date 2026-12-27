@@ -4,6 +4,7 @@ import { supabase } from './supabase'
 import { CONTACTO_EMAIL } from './config'
 import ParaHoy from './ParaHoy'
 import Cabecera from './Cabecera'
+import AvisoPrueba from './AvisoPrueba'
 import Logo from './landing/Logo'
 import { Rombos } from './landing/Formas'
 import './index.css'
@@ -396,6 +397,7 @@ function Cuenta({ session }: { session: Session }) {
 
   const { estado, admin, invitacion } = datos
   const cab = estado && estado.tiene_acceso && (
+    <>
     <Cabecera
       nombre={estado.nombre}
       agencia={estado.agencia}
@@ -405,6 +407,10 @@ function Cuenta({ session }: { session: Session }) {
       verAdmin={() => setPanel(true)}
       salir={salir}
     />
+    {estado.estado === 'prueba' && estado.vence_en && (
+      <AvisoPrueba venceEn={estado.vence_en} agencia={estado.agencia} esGerente={estado.rol === 'gerente'} />
+    )}
+    </>
   )
   if (verEquipo) return <>{cab}<Equipo volver={() => setVerEquipo(false)} /></>
   const botonAdmin = admin && <button className="btn" onClick={() => setPanel(true)}>Panel de superadmin</button>
@@ -429,9 +435,6 @@ function Cuenta({ session }: { session: Session }) {
     <>
       {cab}
       <main className="pagina">
-        {estado.estado === 'prueba' && estado.vence_en && (
-          <div className="notice">Tu prueba gratis dura hasta el {fecha(estado.vence_en)}.</div>
-        )}
         <ParaHoy esGerente={estado.rol === 'gerente'} agencia={estado.agencia} />
       </main>
     </>
